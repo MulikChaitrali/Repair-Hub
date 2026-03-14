@@ -1,9 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
-import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, AbstractControl } from '@angular/forms';
 import { AuthService } from './auth.service';
-import { User } from './types';
 
 @Component({
   selector: 'app-register',
@@ -12,13 +11,13 @@ import { User } from './types';
   template: `
     <div class="min-h-screen flex bg-white">
       <!-- Left Side: Illustration/Branding -->
-      <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-green-600 to-emerald-800 items-center justify-center relative overflow-hidden">
+      <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-green-600 to-green-800 items-center justify-center relative overflow-hidden">
         <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
         
         <!-- Animated Blobs -->
         <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-green-400/30 rounded-full blur-3xl animate-blob"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-emerald-400/30 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
-        <div class="absolute top-[40%] left-[40%] w-72 h-72 bg-blue-400/20 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-green-400/30 rounded-full blur-3xl animate-blob animation-delay-2000"></div>
+        <div class="absolute top-[40%] left-[40%] w-72 h-72 bg-green-400/20 rounded-full blur-3xl animate-blob animation-delay-4000"></div>
 
         <div class="relative z-10 text-center px-12">
            <div class="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl mx-auto mb-8 flex items-center justify-center border border-white/20 shadow-2xl animate-float">
@@ -29,8 +28,8 @@ import { User } from './types';
            
            <!-- Step Indicator -->
            <div class="mt-12 flex items-center justify-center space-x-4">
-              @for (s of [1,2,3,4,5]; track s) {
-                <div [class.bg-white]="currentStep() >= s" [class.bg-white/30]="currentStep() < s" class="w-8 h-1 rounded-full transition-all duration-500"></div>
+              @for (s of [1,2]; track s) {
+                <div [class.bg-white]="currentStep() >= s" [class.bg-white/30]="currentStep() < s" class="w-12 h-1.5 rounded-full transition-all duration-500"></div>
               }
            </div>
         </div>
@@ -43,23 +42,52 @@ import { User } from './types';
         <div class="w-full max-w-md bg-white/80 backdrop-blur-xl p-8 rounded-2xl shadow-xl border border-white/50 my-8 relative z-10">
           <div class="text-center mb-8">
             <h2 class="text-3xl font-display font-bold text-gray-900">Create Account</h2>
-            <p class="text-gray-500 mt-2">Step {{ currentStep() }} of 5</p>
+            <p class="text-gray-500 mt-2">Step {{ currentStep() }} of 2</p>
           </div>
           
           <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-6">
             
-            <!-- STEP 1: Identity -->
+            <!-- STEP 1: Basic Details -->
             @if (currentStep() === 1) {
               <div class="space-y-4 animate-slide-in">
                 <div>
                   <label for="reg-name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
                   <input id="reg-name" formControlName="name" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Full Name">
+                  @if (registerForm.get('name')?.touched && registerForm.get('name')?.invalid) {
+                    <p class="text-xs text-red-500 mt-1">Full name is required.</p>
+                  }
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label for="reg-age" class="block text-sm font-medium text-gray-700 mb-1">Age</label>
+                    <input id="reg-age" formControlName="age" type="number" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Age">
+                    @if (registerForm.get('age')?.touched && registerForm.get('age')?.invalid) {
+                      <p class="text-xs text-red-500 mt-1">Min age is 18.</p>
+                    }
+                  </div>
+                  <div>
+                    <label for="reg-mobile" class="block text-sm font-medium text-gray-700 mb-1">Mobile Number</label>
+                    <input id="reg-mobile" formControlName="mobile" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="10-digit number">
+                    @if (registerForm.get('mobile')?.touched && registerForm.get('mobile')?.invalid) {
+                      <p class="text-xs text-red-500 mt-1">Enter a valid 10-digit number.</p>
+                    }
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label for="reg-city" class="block text-sm font-medium text-gray-700 mb-1">City</label>
+                    <input id="reg-city" formControlName="city" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="City">
+                  </div>
+                  <div>
+                    <label for="reg-country" class="block text-sm font-medium text-gray-700 mb-1">Country</label>
+                    <input id="reg-country" formControlName="country" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Country">
+                  </div>
                 </div>
                 <div>
-                  <label for="reg-age" class="block text-sm font-medium text-gray-700 mb-1">Age (Must be 18+)</label>
-                  <input id="reg-age" formControlName="age" type="number" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Age">
-                  @if (registerForm.get('age')?.touched && registerForm.get('age')?.hasError('min')) {
-                    <p class="text-xs text-red-500 mt-1">You must be at least 18 years old to register.</p>
+                  <label for="reg-email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                  <input id="reg-email" formControlName="email" type="email" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="email@example.com">
+                  @if (registerForm.get('email')?.touched && registerForm.get('email')?.invalid) {
+                    <p class="text-xs text-red-500 mt-1">Enter a valid email address.</p>
                   }
                 </div>
                 <div>
@@ -83,134 +111,83 @@ import { User } from './types';
                     </div>
                   </fieldset>
                 </div>
-                <button type="button" (click)="nextStep()" [disabled]="!isStep1Valid()" class="w-full py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed">Next Step</button>
+                <button type="button" (click)="nextStep()" [disabled]="!isStep1Valid()" class="w-full py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed">Next</button>
               </div>
             }
 
-            <!-- STEP 2: Contact -->
+            <!-- STEP 2: Account Setup -->
             @if (currentStep() === 2) {
-              <div class="space-y-4 animate-slide-in">
-                <div>
-                  <label for="reg-email" class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                  <input id="reg-email" formControlName="email" type="email" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="email@example.com">
-                </div>
-                <div>
-                  <label for="reg-mobile" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-                  <input id="reg-mobile" formControlName="mobile" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="+91 00000 00000">
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                  <div>
-                    <label for="reg-city" class="block text-sm font-medium text-gray-700 mb-1">City</label>
-                    <input id="reg-city" formControlName="city" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="City">
-                  </div>
-                  <div>
-                    <label for="reg-country" class="block text-sm font-medium text-gray-700 mb-1">Country</label>
-                    <input id="reg-country" formControlName="country" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Country">
-                  </div>
-                </div>
-                <div class="flex gap-4">
-                  <button type="button" (click)="prevStep()" class="w-1/3 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">Back</button>
-                  <button type="button" (click)="nextStep()" [disabled]="!isStep2Valid()" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50">Next Step</button>
-                </div>
-              </div>
-            }
-
-            <!-- STEP 3: Credentials -->
-            @if (currentStep() === 3) {
               <div class="space-y-4 animate-slide-in">
                 <div>
                   <label for="reg-username" class="block text-sm font-medium text-gray-700 mb-1">Username</label>
                   <input id="reg-username" formControlName="username" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Username">
+                  @if (registerForm.get('username')?.touched && registerForm.get('username')?.invalid) {
+                    <p class="text-xs text-red-500 mt-1">Username must be at least 3 characters.</p>
+                  }
                 </div>
                 <div>
                   <label for="reg-password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                  <input id="reg-password" formControlName="password" type="password" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Password (min 6 chars)">
-                </div>
-                <div class="flex gap-4">
-                  <button type="button" (click)="prevStep()" class="w-1/3 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">Back</button>
-                  <button type="button" (click)="nextStep()" [disabled]="!isStep3Valid()" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50">Next Step</button>
-                </div>
-              </div>
-            }
-
-            <!-- STEP 4: Professional (Serviceman) or Skip (Customer) -->
-            @if (currentStep() === 4) {
-              <div class="space-y-4 animate-slide-in">
-                @if (registerForm.get('role')?.value === 'serviceman') {
-                  <h3 class="text-lg font-bold text-gray-900">Professional Verification</h3>
-                  <div>
-                    <label for="reg-address" class="block text-sm font-medium text-gray-700 mb-1">Address</label>
-                    <input id="reg-address" formControlName="address" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Full Address">
-                  </div>
-                  <div>
-                    <label for="reg-services" class="block text-sm font-medium text-gray-700 mb-1">Services (comma separated)</label>
-                    <input id="reg-services" formControlName="services" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="e.g. Electrical, TV Repair">
-                  </div>
-                  <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                    <label for="reg-doc" class="block text-sm font-medium text-blue-900 mb-2">Degree/Work Proof (AI Verification)</label>
-                    <div class="flex items-center justify-center w-full">
-                        <label for="reg-doc" class="flex flex-col items-center justify-center w-full h-32 border-2 border-blue-300 border-dashed rounded-lg cursor-pointer bg-blue-50 hover:bg-blue-100 transition-colors relative">
-                            @if (verifying()) {
-                              <div class="animate-scan"></div>
-                              <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-2"></div>
-                                <p class="text-sm text-blue-600">AI is verifying document...</p>
-                              </div>
-                            } @else {
-                              <div class="flex flex-col items-center justify-center pt-5 pb-6">
-                                <span class="material-icons text-blue-400 text-3xl mb-2">cloud_upload</span>
-                                <p class="text-sm text-blue-500"><span class="font-semibold">Upload Degree/ID</span></p>
-                              </div>
-                            }
-                            <input id="reg-doc" type="file" (change)="onFileSelected($event)" class="hidden" />
-                        </label>
-                    </div>
-                  </div>
-                  <div class="flex gap-4">
-                    <button type="button" (click)="prevStep()" class="w-1/3 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">Back</button>
-                    <button type="button" (click)="nextStep()" [disabled]="!isStep4Valid()" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50">Next Step</button>
-                  </div>
-                } @else {
-                  <div class="text-center py-8">
-                    <span class="material-icons text-green-500 text-6xl mb-4">verified</span>
-                    <h3 class="text-xl font-bold text-gray-900">Profile Ready!</h3>
-                    <p class="text-gray-500">One last step to verify your contact info.</p>
-                  </div>
-                  <div class="flex gap-4">
-                    <button type="button" (click)="prevStep()" class="w-1/3 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">Back</button>
-                    <button type="button" (click)="nextStep()" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all">Continue</button>
-                  </div>
-                }
-              </div>
-            }
-
-            <!-- STEP 5: Verification -->
-            @if (currentStep() === 5) {
-              <div class="space-y-4 animate-slide-in">
-                <div class="text-center mb-6">
-                  <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 mx-auto mb-4">
-                    <span class="material-icons text-3xl">sms</span>
-                  </div>
-                  <h3 class="text-xl font-bold text-gray-900">Verify Your Phone</h3>
-                  <p class="text-sm text-gray-500">We've sent a code to {{ registerForm.get('mobile')?.value }}</p>
-                  @if (otpMessage()) {
-                    <p class="text-xs text-green-600 mt-2 font-medium">{{ otpMessage() }}</p>
+                  <input id="reg-password" formControlName="password" type="password" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Min 8 chars, letters & numbers">
+                  @if (registerForm.get('password')?.touched && registerForm.get('password')?.invalid) {
+                    <p class="text-xs text-red-500 mt-1">Password must be at least 8 characters and include both letters and numbers.</p>
                   }
                 </div>
-                
-                <div class="flex justify-center space-x-2">
-                  <input type="text" maxlength="4" [(ngModel)]="otpCode" [ngModelOptions]="{standalone: true}" class="w-48 h-12 text-center text-2xl font-bold border-2 border-gray-200 rounded-xl focus:border-green-500 focus:outline-none bg-gray-50 tracking-widest" placeholder="••••">
+                <div>
+                  <label for="reg-confirm-password" class="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                  <input id="reg-confirm-password" formControlName="confirmPassword" type="password" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Confirm Password">
+                  @if (registerForm.get('confirmPassword')?.touched && registerForm.hasError('mismatch')) {
+                    <p class="text-xs text-red-500 mt-1">Passwords do not match.</p>
+                  }
                 </div>
-                
-                @if (otpError()) {
-                  <p class="text-center text-xs text-red-500 font-bold">{{ otpError() }}</p>
+
+                @if (registerForm.get('role')?.value === 'serviceman') {
+                  <div class="pt-4 border-t border-gray-100">
+                    <h3 class="text-sm font-bold text-gray-900 mb-2">Professional Info</h3>
+                    <div class="space-y-3">
+                      <input formControlName="address" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Full Address">
+                      <input formControlName="services" type="text" class="block w-full rounded-xl border-gray-300 bg-gray-50 text-gray-900 focus:border-green-500 focus:ring-green-500 p-3 transition-all shadow-sm" placeholder="Services (e.g. Electrical, Plumbing)">
+                    </div>
+                  </div>
                 }
-                
-                <p class="text-center text-xs text-gray-400">Didn't receive code? <button type="button" (click)="resendOtp()" class="text-green-600 font-bold">Resend</button></p>
-                
-                <div class="flex gap-4 mt-8">
+
+                <div class="flex gap-4">
                   <button type="button" (click)="prevStep()" class="w-1/3 py-3.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition-all">Back</button>
-                  <button type="submit" [disabled]="otpCode.length !== 4" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all transform hover:-translate-y-0.5 disabled:opacity-50">Complete Registration</button>
+                  <button type="submit" [disabled]="!registerForm.valid || isSubmitting()" class="w-2/3 py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50">
+                    {{ isSubmitting() ? 'Processing...' : 'Create Account' }}
+                  </button>
+                </div>
+              </div>
+            }
+
+            <!-- OTP VERIFICATION MODAL -->
+            @if (showOtpModal()) {
+              <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+                <div class="w-full max-w-sm bg-white rounded-2xl p-8 shadow-2xl animate-scale-in">
+                  <div class="text-center mb-6">
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center text-green-600 mx-auto mb-4">
+                      <span class="material-icons text-3xl">mark_email_read</span>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900">Verify Email</h3>
+                    <p class="text-sm text-gray-500">We've sent a code to {{ registerForm.get('email')?.value }}</p>
+                    @if (otpMessage()) {
+                      <p class="text-xs text-green-600 mt-2 font-medium">{{ otpMessage() }}</p>
+                    }
+                  </div>
+                  
+                  <div class="flex justify-center mb-6">
+                    <input type="text" maxlength="6" [(ngModel)]="otpCode" [ngModelOptions]="{standalone: true}" class="w-full h-14 text-center text-3xl font-bold border-2 border-gray-200 rounded-xl focus:border-green-500 focus:outline-none bg-gray-50 tracking-[0.5em]" placeholder="••••••">
+                  </div>
+                  
+                  @if (otpError()) {
+                    <p class="text-center text-xs text-red-500 font-bold mb-4">{{ otpError() }}</p>
+                  }
+                  
+                  <div class="space-y-3">
+                    <button type="button" (click)="verifyAndRegister()" [disabled]="otpCode.length !== 6 || isVerifying()" class="w-full py-3.5 bg-green-600 text-white font-bold rounded-xl shadow-lg hover:bg-green-700 transition-all disabled:opacity-50">
+                      {{ isVerifying() ? 'Verifying...' : 'Verify & Create' }}
+                    </button>
+                    <button type="button" (click)="showOtpModal.set(false)" class="w-full py-2 text-sm text-gray-500 font-medium">Cancel</button>
+                  </div>
                 </div>
               </div>
             }
@@ -232,123 +209,105 @@ export class RegisterComponent {
   fb = inject(FormBuilder);
   auth = inject(AuthService);
   router = inject(Router);
-  verifying = signal(false);
+  
   currentStep = signal(1);
+  isSubmitting = signal(false);
+  showOtpModal = signal(false);
+  isVerifying = signal(false);
   otpCode = '';
   otpError = signal('');
   otpMessage = signal('');
   
   registerForm = this.fb.group({
     username: ['', [Validators.required, Validators.minLength(3)]],
-    password: ['', [Validators.required, Validators.minLength(6)]],
+    password: ['', [
+      Validators.required, 
+      Validators.minLength(8),
+      Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).{8,}$/)
+    ]],
+    confirmPassword: ['', Validators.required],
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
     role: ['customer', Validators.required],
     age: ['', [Validators.required, Validators.min(18)]],
-    gender: ['male'],
-    address: [''],
     city: ['', Validators.required],
     country: ['', Validators.required],
-    mobile: ['', [Validators.required, Validators.pattern('^[0-9]{10,12}$')]],
+    mobile: ['', [Validators.required, Validators.pattern('^[0-9]{10}$')]],
+    address: [''],
     services: [''],
     documentImage: ['']
-  });
+  }, { validators: this.passwordMatchValidator });
 
-  async nextStep() {
-    if (this.currentStep() === 4) {
-      // Before moving to step 5, send OTP
-      const mobile = this.registerForm.get('mobile')?.value;
-      if (mobile) {
-        const res = await this.auth.sendOtp(mobile);
-        this.otpMessage.set(res.message);
-      }
-    }
-    if (this.currentStep() < 5) {
-      this.currentStep.update(s => s + 1);
-    }
+  passwordMatchValidator(g: AbstractControl) {
+    return g.get('password')?.value === g.get('confirmPassword')?.value
+      ? null : { mismatch: true };
   }
 
-  async resendOtp() {
-    const mobile = this.registerForm.get('mobile')?.value;
-    if (mobile) {
-      const res = await this.auth.sendOtp(mobile);
-      this.otpMessage.set(res.message);
-      this.otpError.set('');
+  nextStep() {
+    if (this.isStep1Valid()) {
+      this.currentStep.set(2);
     }
   }
 
   prevStep() {
-    if (this.currentStep() > 1) {
-      this.currentStep.update(s => s - 1);
+    if (this.currentStep() === 2) {
+      this.currentStep.set(1);
     }
   }
 
   isStep1Valid() {
-    const name = this.registerForm.get('name');
-    const age = this.registerForm.get('age');
-    return name?.valid && age?.valid && Number(age.value) >= 18;
-  }
-
-  isStep2Valid() {
-    const email = this.registerForm.get('email');
-    const mobile = this.registerForm.get('mobile');
-    const city = this.registerForm.get('city');
-    const country = this.registerForm.get('country');
-    return email?.valid && mobile?.valid && city?.valid && country?.valid;
-  }
-
-  isStep3Valid() {
-    const username = this.registerForm.get('username');
-    const password = this.registerForm.get('password');
-    return username?.valid && password?.valid;
-  }
-
-  isStep4Valid() {
-    if (this.registerForm.get('role')?.value === 'customer') return true;
-    const address = this.registerForm.get('address');
-    const services = this.registerForm.get('services');
-    const doc = this.registerForm.get('documentImage');
-    return address?.valid && services?.valid && doc?.value;
-  }
-
-  onFileSelected(event: Event) {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (file) {
-      this.verifying.set(true);
-      const reader = new FileReader();
-      reader.onload = (e: ProgressEvent<FileReader>) => {
-        const result = e.target?.result as string;
-        // Store base64 string
-        this.registerForm.patchValue({ documentImage: result.split(',')[1] });
-        
-        // Simulate AI verification delay
-        setTimeout(() => {
-            this.verifying.set(false);
-        }, 2000);
-      };
-      reader.readAsDataURL(file);
-    }
+    const fields = ['name', 'age', 'city', 'country', 'email', 'mobile'];
+    return fields.every(f => this.registerForm.get(f)?.valid);
   }
 
   async onSubmit() {
     if (this.registerForm.valid) {
-      const mobile = this.registerForm.get('mobile')?.value;
-      if (mobile) {
-        const verifyRes = await this.auth.verifyOtp(mobile, this.otpCode);
-        if (!verifyRes.success) {
-          this.otpError.set(verifyRes.error || 'Invalid verification code');
-          return;
+      this.isSubmitting.set(true);
+      try {
+        const email = this.registerForm.get('email')?.value;
+        if (email) {
+          const res = await this.auth.sendEmailOtp(email);
+          if (res.success) {
+            this.otpMessage.set(res.message);
+            this.showOtpModal.set(true);
+          } else {
+            alert(res.error || 'Failed to send OTP');
+          }
+        }
+      } catch {
+        alert('An error occurred');
+      } finally {
+        this.isSubmitting.set(false);
+      }
+    }
+  }
+
+  async verifyAndRegister() {
+    this.isVerifying.set(true);
+    this.otpError.set('');
+    try {
+      const email = this.registerForm.get('email')?.value;
+      if (email) {
+        const verifyRes = await this.auth.verifyEmailOtp(email, this.otpCode);
+        if (verifyRes.success) {
+          const formValue = this.registerForm.value;
+          const userData = { ...formValue };
+          delete userData.confirmPassword;
+          
+          const res = await this.auth.register(userData as never);
+          if (res.user) {
+            this.router.navigate(['/dashboard']);
+          } else {
+            this.otpError.set(res.error || 'Registration failed');
+          }
+        } else {
+          this.otpError.set(verifyRes.error || 'Invalid OTP');
         }
       }
-
-      const formValue = this.registerForm.value;
-      // Clean up null values to undefined
-      const userData: Partial<User> & { password?: string; services?: string; documentImage?: string } = Object.fromEntries(
-        Object.entries(formValue).map(([k, v]) => [k, v === null ? undefined : v])
-      ) as Partial<User> & { password?: string; services?: string; documentImage?: string };
-      await this.auth.register(userData);
-      this.router.navigate(['/dashboard']);
+    } catch {
+      this.otpError.set('Verification failed');
+    } finally {
+      this.isVerifying.set(false);
     }
   }
 }

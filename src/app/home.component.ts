@@ -44,13 +44,27 @@ import { AuthService } from './auth.service';
       </nav>
 
       <!-- 1. HERO SECTION -->
-      <section class="hero">
-        <video autoplay muted loop playsinline class="background-video" poster="https://images.pexels.com/photos/2582937/pexels-photo-2582937.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=1">
-          <source src="https://videos.pexels.com/video-files/853889/853889-hd_1920_1080_25fps.mp4" type="video/mp4">
-        </video>
-        <div class="absolute inset-0 bg-black/40 z-0"></div>
+      <section class="hero bg-gray-900">
+        <!-- Animated Background -->
+        <div class="absolute inset-0 z-0 overflow-hidden">
+          <!-- Tech grid -->
+          <div class="absolute inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:32px_32px]"></div>
+          
+          <!-- Animated gradient waves -->
+          <div class="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-green-600 rounded-full mix-blend-screen filter blur-[120px] opacity-40 animate-blob"></div>
+          <div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-emerald-600 rounded-full mix-blend-screen filter blur-[120px] opacity-40 animate-blob animation-delay-2000"></div>
+          <div class="absolute bottom-[-20%] left-[20%] w-[50%] h-[50%] bg-teal-600 rounded-full mix-blend-screen filter blur-[120px] opacity-40 animate-blob animation-delay-4000"></div>
 
-        <div class="hero-content space-y-8 animate-hero">
+          <!-- Floating glowing particles -->
+          <div class="absolute top-[20%] left-[15%] w-2 h-2 bg-green-400 rounded-full shadow-[0_0_15px_#4ade80] animate-float opacity-80"></div>
+          <div class="absolute top-[30%] right-[20%] w-3 h-3 bg-emerald-400 rounded-full shadow-[0_0_20px_#34d399] animate-float animation-delay-2000 opacity-60"></div>
+          <div class="absolute bottom-[25%] left-[25%] w-2 h-2 bg-teal-400 rounded-full shadow-[0_0_15px_#2dd4bf] animate-float animation-delay-4000 opacity-80"></div>
+          <div class="absolute bottom-[35%] right-[30%] w-4 h-4 bg-green-300 rounded-full shadow-[0_0_25px_#86efac] animate-float opacity-50"></div>
+          <div class="absolute top-[50%] left-[50%] w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_10px_#22c55e] animate-float animation-delay-2000 opacity-70"></div>
+          <div class="absolute top-[15%] right-[40%] w-2.5 h-2.5 bg-emerald-300 rounded-full shadow-[0_0_15px_#6ee7b7] animate-float opacity-60"></div>
+        </div>
+
+        <div class="hero-content space-y-8 animate-hero relative z-10">
             <div class="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-md border border-white/20 rounded-full px-4 py-1.5">
               <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
               <span class="text-xs font-bold text-green-400 uppercase tracking-wide">Sustainability First</span>
@@ -70,7 +84,7 @@ import { AuthService } from './auth.service';
                 <span class="material-icons ml-2 text-sm">arrow_forward</span>
               </a>
               <a routerLink="/register" class="px-8 py-4 bg-white/10 backdrop-blur-md border border-white/30 text-white rounded-2xl font-bold text-lg hover:bg-white/20 transition-all shadow-sm hover:shadow-md hover:-translate-y-1 flex items-center">
-                <span class="material-icons mr-2 text-blue-400">smart_toy</span>
+                <span class="material-icons mr-2 text-green-400">smart_toy</span>
                 Ask AI Assistant
               </a>
             </div>
@@ -105,13 +119,13 @@ import { AuthService } from './auth.service';
         <!-- Feature 1: Electronics -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center scroll-section">
             <div class="order-2 lg:order-1 relative">
-                <div class="absolute inset-0 bg-blue-100 rounded-3xl transform rotate-3"></div>
+                <div class="absolute inset-0 bg-green-100 rounded-3xl transform rotate-3"></div>
                 <div class="relative bg-gray-50 rounded-3xl h-[400px] w-full overflow-hidden border border-gray-200 shadow-lg">
                     <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Electronics Repair" class="w-full h-full object-cover" referrerPolicy="no-referrer">
                 </div>
             </div>
             <div class="order-1 lg:order-2 space-y-6">
-                <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center text-blue-600 mb-4">
+                <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center text-green-600 mb-4">
                     <span class="material-icons">build</span>
                 </div>
                 <h2 class="text-4xl font-display font-bold text-gray-900">Fix Electronics</h2>
@@ -168,12 +182,12 @@ import { AuthService } from './auth.service';
                 </button>
                 
                 <button (click)="openModal('Right to Safety', 'Your safety and data security are our top priorities. All our servicemen undergo rigorous background checks and AI-powered document verification to ensure you receive professional and trustworthy service every time.')" class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all hover:-translate-y-1 group cursor-pointer text-left">
-                    <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 mb-6 group-hover:scale-110 transition-transform">
+                    <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600 mb-6 group-hover:scale-110 transition-transform">
                         <span class="material-icons">verified_user</span>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-3">Right to Safety</h3>
                     <p class="text-gray-600 text-sm mb-4">Verified servicemen with AI-based document verification.</p>
-                    <span class="text-blue-600 text-sm font-bold hover:underline">Learn More →</span>
+                    <span class="text-green-600 text-sm font-bold hover:underline">Learn More →</span>
                 </button>
                 
                 <button (click)="openModal('Right to Community', 'We believe in the power of local expertise. By connecting you with skilled technicians in your neighborhood, we support local livelihoods and foster a community of mutual help and shared knowledge.')" class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-all hover:-translate-y-1 group cursor-pointer text-left">
@@ -229,7 +243,7 @@ import { AuthService } from './auth.service';
                             <p class="text-gray-400 text-sm">Total Repairs Completed</p>
                         </div>
                         <div>
-                            <p class="text-4xl font-bold text-blue-400 mb-1">8,200kg</p>
+                            <p class="text-4xl font-bold text-green-400 mb-1">8,200kg</p>
                             <p class="text-gray-400 text-sm">Items Saved from Landfill</p>
                         </div>
                         <div>
@@ -398,8 +412,8 @@ import { AuthService } from './auth.service';
                 <div class="h-48 bg-gray-100 rounded-2xl mb-4 overflow-hidden">
                     <div class="w-full h-full bg-gray-200 group-hover:scale-105 transition-transform duration-500"></div>
                 </div>
-                <p class="text-xs font-bold text-blue-600 mb-2">DIY • 5/15/24</p>
-                <h3 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition-colors">Beginner Guide to Home Appliance Repair</h3>
+                <p class="text-xs font-bold text-green-600 mb-2">DIY • 5/15/24</p>
+                <h3 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors">Beginner Guide to Home Appliance Repair</h3>
                 <p class="text-gray-600 text-sm">Simple fixes you can do yourself with just a screwdriver and some patience.</p>
             </button>
             <button (click)="openModal('Why Repair Cafés Are Growing Worldwide', 'Repair Cafés are community spaces where people gather to fix their broken items with the help of volunteer experts. They foster social connection, skill-sharing, and a sense of empowerment over our material world.')" class="group cursor-pointer text-left">
@@ -434,7 +448,7 @@ import { AuthService } from './auth.service';
       <!-- 9. ACCESS ANYTIME -->
       <section class="py-24 bg-gray-900 text-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="bg-gradient-to-r from-green-900 to-blue-900 rounded-[3rem] p-12 lg:p-24 relative overflow-hidden">
+            <div class="bg-gradient-to-r from-green-900 to-green-900 rounded-[3rem] p-12 lg:p-24 relative overflow-hidden">
                 <div class="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-[100px]"></div>
                 
                 <div class="relative z-10 max-w-2xl">

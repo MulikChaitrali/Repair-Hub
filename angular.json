@@ -22,6 +22,7 @@
             "define": {
             },
             "browser": "src/main.ts",
+            "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
             "assets": [
               {

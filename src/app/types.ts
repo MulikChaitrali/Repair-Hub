@@ -32,3 +32,26 @@ export interface DashboardStats {
   itemsReused: number;
   repairTypes: { type: string; count: number }[];
 }
+
+export interface Booking {
+  id: string;
+  customerId: string;
+  servicemanId: string;
+  customerName: string;
+  phone: string;
+  address: string;
+  serviceType: string;
+  preferredDate: string;
+  preferredTime: string;
+  problemDescription: string;
+  status: 'pending' | 'accepted' | 'declined' | 'completed';
+  createdAt: string;
+}
+
+export interface Message {
+  id: string;
+  senderId: string;
+  receiverId: string;
+  text: string;
+  createdAt: string;
+}

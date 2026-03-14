@@ -15,12 +15,12 @@
   --text-secondary: #4B5563;
   --primary-color: #1B5E20;
   --secondary-color: #4CAF50;
-  --accent-color: #2196F3;
+  --accent-color: #22C55E;
   --cta-color: #FF9800;
 }
 
 body {
-  background: linear-gradient(135deg, #F0FDF4 0%, #EFF6FF 100%); /* green-50 to blue-50 */
+  background: linear-gradient(135deg, #F0FDF4 0%, #F0FDF4 100%); /* green-50 to green-50 */
   color: var(--text-primary);
   font-family: var(--font-sans);
   overflow-x: hidden;
@@ -64,7 +64,7 @@ body {
 
 /* Text Utilities */
 .text-gradient {
-  background: linear-gradient(to right, #16A34A, #2563EB);
+  background: linear-gradient(to right, #16A34A, #15803D);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -169,8 +169,8 @@ body {
   left: 0;
   width: 100%;
   height: 2px;
-  background: #3B82F6;
-  box-shadow: 0 0 4px #3B82F6;
+  background: #22C55E;
+  box-shadow: 0 0 4px #22C55E;
   animation: scan 2s linear infinite;
 }
 

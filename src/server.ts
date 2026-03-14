@@ -8,7 +8,7 @@ import express from 'express';
 import {join} from 'node:path';
 import { apiRouter } from './server/api';
 
-const browserDistFolder = join(import.meta.dirname, '../browser');
+const browserDistFolder = join(process.cwd(), 'dist/app/browser');
 
 const app = express();
 const angularApp = new AngularNodeAppEngine();
@@ -43,9 +43,12 @@ app.use(
 app.use((req, res, next) => {
   angularApp
     .handle(req)
-    .then((response) =>
-      response ? writeResponseToNodeResponse(response, res) : next(),
-    )
+    .then((response) => {
+      if (response) {
+        return writeResponseToNodeResponse(response, res);
+      }
+      return next();
+    })
     .catch(next);
 });
 

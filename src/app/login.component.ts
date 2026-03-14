@@ -11,7 +11,7 @@ import { AuthService } from './auth.service';
   template: `
     <div class="min-h-screen flex bg-white">
       <!-- Left Side: Illustration/Branding -->
-      <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-green-600 to-emerald-800 items-center justify-center relative overflow-hidden">
+      <div class="hidden lg:flex w-1/2 bg-gradient-to-br from-green-600 to-green-800 items-center justify-center relative overflow-hidden">
         <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
         <div class="relative z-10 text-center px-12">
            <div class="w-24 h-24 bg-white/10 backdrop-blur-md rounded-2xl mx-auto mb-8 flex items-center justify-center border border-white/20 shadow-2xl">
@@ -22,7 +22,7 @@ import { AuthService } from './auth.service';
         </div>
         <!-- Decorative Circles -->
         <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-green-400/20 rounded-full blur-3xl"></div>
-        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-emerald-400/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-green-400/20 rounded-full blur-3xl"></div>
       </div>
 
       <!-- Right Side: Form -->
@@ -155,7 +155,7 @@ export class LoginComponent {
 
   async onSubmit() {
     if (this.loginForm.valid) {
-      const { identifier, role } = this.loginForm.value;
+      const { identifier, role, password } = this.loginForm.value;
       
       // If identifier looks like a mobile number, trigger OTP
       if (identifier?.match(/^[0-9]{10,12}$/)) {
@@ -165,9 +165,11 @@ export class LoginComponent {
         return;
       }
 
-      const res = await this.auth.login(identifier!, role!);
+      const res = await this.auth.login(identifier!, role!, password!);
       if (res.user) {
         this.router.navigate(['/dashboard']);
+      } else {
+        alert(res.error || 'Invalid credentials');
       }
     }
   }

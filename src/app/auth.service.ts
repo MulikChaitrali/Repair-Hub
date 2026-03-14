@@ -44,12 +44,32 @@ export class AuthService {
     return await res.json();
   }
 
+  async sendEmailOtp(email: string) {
+    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const res = await fetch(`${baseUrl}/api/auth/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    return await res.json();
+  }
+
   async verifyOtp(mobile: string, otp: string) {
     const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
     const res = await fetch(`${baseUrl}/api/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mobile, otp })
+    });
+    return await res.json();
+  }
+
+  async verifyEmailOtp(email: string, otp: string) {
+    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const res = await fetch(`${baseUrl}/api/auth/verify-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp })
     });
     return await res.json();
   }
