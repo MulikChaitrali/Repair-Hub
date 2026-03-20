@@ -5,6 +5,7 @@ import { RouterModule, Router } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
 import { DashboardStats, Serviceman, User, Booking, Message } from './types';
 import { AuthService } from './auth.service';
+import { getBaseUrl } from './utils';
 
 @Component({
   selector: 'app-dashboard',
@@ -607,7 +608,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     try {
       this.uploadMessage.set('Uploading...');
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/serviceman/upload`, {
         method: 'POST',
         body: formData
@@ -704,7 +705,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Admin Methods
   async fetchStats() {
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/dashboard/data`);
       this.stats = await res.json();
     } catch (e) {
@@ -766,7 +767,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   // Customer Methods
   async fetchServicemen() {
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/serviceman/list`);
       const data = await res.json();
       this.servicemen.set(data);
@@ -892,7 +893,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!user) return;
     
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       
       // Fetch bookings
       const bookingsRes = await fetch(`${baseUrl}/api/bookings?userId=${user.id}&role=serviceman`);
@@ -946,7 +947,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (!user || !otherId) return;
     
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/messages?userId=${user.id}&otherId=${otherId}`);
       if (res.ok) {
         this.activeMessages.set(await res.json());
@@ -963,7 +964,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     
     this.isSendingMessage.set(true);
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -996,7 +997,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   async saveProfile() {
     try {
-        const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+        const baseUrl = getBaseUrl(this.isBrowser);
         const res = await fetch(`${baseUrl}/api/user/update`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

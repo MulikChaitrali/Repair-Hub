@@ -5,6 +5,7 @@ import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angu
 import { AuthService } from './auth.service';
 import { PLATFORM_ID } from '@angular/core';
 import { Booking } from './types';
+import { getBaseUrl } from './utils';
 
 @Component({
   selector: 'app-bookings',
@@ -16,7 +17,7 @@ import { Booking } from './types';
       <div class="bg-white border-b border-gray-100 sticky top-0 z-10">
         <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
           <div class="flex items-center gap-4">
-            <button (click)="goBack()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+            <button routerLink="/dashboard" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
               <span class="material-icons">arrow_back</span>
             </button>
             <h1 class="text-xl font-bold text-gray-900">My Bookings</h1>
@@ -282,7 +283,7 @@ export class BookingsComponent implements OnInit {
     this.isLoading.set(true);
     try {
       const userId = this.auth.currentUser()?.id;
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/bookings?userId=${userId}`);
       if (res.ok) {
         const data = await res.json();
@@ -309,7 +310,7 @@ export class BookingsComponent implements OnInit {
 
     this.isUpdating.set(true);
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/bookings/${booking.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -334,7 +335,7 @@ export class BookingsComponent implements OnInit {
     if (!confirm('Are you sure you want to cancel this booking?')) return;
 
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/bookings/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -363,17 +364,13 @@ export class BookingsComponent implements OnInit {
     if (this.isBrowser) document.body.style.overflow = 'auto';
   }
 
-  goBack() {
-    window.history.back();
-  }
-
   async submitReport() {
     const booking = this.reportingBooking();
     if (this.reportForm.invalid || !booking || !this.auth.currentUser()) return;
     
     this.isReporting.set(true);
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/reports`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

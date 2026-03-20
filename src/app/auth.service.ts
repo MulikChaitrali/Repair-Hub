@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { User } from './types';
+import { getBaseUrl } from './utils';
 
 @Injectable({
   providedIn: 'root'
@@ -18,7 +19,7 @@ export class AuthService {
   }
 
   async login(identifier: string, role: string, password?: string, otp?: string) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const res = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -35,7 +36,7 @@ export class AuthService {
   }
 
   async sendOtp(mobile: string) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const res = await fetch(`${baseUrl}/api/auth/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -45,7 +46,7 @@ export class AuthService {
   }
 
   async sendEmailOtp(email: string) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
 
@@ -65,7 +66,7 @@ export class AuthService {
   }
 
   async verifyOtp(mobile: string, otp: string) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const res = await fetch(`${baseUrl}/api/auth/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -75,7 +76,7 @@ export class AuthService {
   }
 
   async verifyEmailOtp(email: string, otp: string) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const res = await fetch(`${baseUrl}/api/auth/verify-email-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -85,7 +86,7 @@ export class AuthService {
   }
 
   async register(userData: Partial<User> & { password?: string; services?: string; documentImage?: string }) {
-    const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
+    const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const res = await fetch(`${baseUrl}/api/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

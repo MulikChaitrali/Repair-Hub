@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Serviceman, Message } from './types';
 import { AuthService } from './auth.service';
+import { getBaseUrl } from './utils';
 
 @Component({
   selector: 'app-serviceman-profile',
@@ -366,12 +367,12 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
   }
 
   goBack() {
-    window.history.back();
+    this.router.navigate(['/dashboard']);
   }
 
   async fetchServiceman(id: string) {
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/serviceman/list`);
       const data = await res.json();
       const found = data.find((s: Serviceman) => s.id === id);
@@ -401,7 +402,7 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
     
     this.isSubmitting.set(true);
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/bookings`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -450,7 +451,7 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
     if (!this.serviceman() || !this.auth.currentUser()) return;
     
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/messages?userId=${this.auth.currentUser()!.id}&otherId=${this.serviceman()!.id}`);
       if (res.ok) {
         const data = await res.json();
@@ -466,7 +467,7 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
     
     this.isSending.set(true);
     try {
-      const baseUrl = this.isBrowser ? '' : 'http://localhost:3000';
+      const baseUrl = getBaseUrl(this.isBrowser);
       const res = await fetch(`${baseUrl}/api/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
