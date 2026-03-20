@@ -3428,6 +3428,9 @@ import multer from 'multer';
 import csvParser from 'csv-parser';
 import * as xlsx from 'xlsx';
 import { Readable } from 'stream';
+import Groq from 'groq-sdk';
+
+const groq = new Groq({ apiKey: process.env['GROQ_API_KEY'] || 'dummy_key' });
 
 const upload = multer({ storage: multer.memoryStorage() });
 
@@ -3515,22 +3518,44 @@ apiRouter.get('/serviceman/list', (req, res) => {
 });
 
 apiRouter.post('/serviceman/verify', async (req, res) => {
-  // const { documentImage } = req.body; // Base64 string
+  const { documentImage } = req.body; // Base64 string
   
   try {
-    // const model = ai.models.getGenerativeModel({ model: "gemini-2.5-flash-image" });
-    // const prompt = "Analyze this image. Is it a valid legal identity document or certificate? Respond with JSON: { \"valid\": boolean, \"type\": string }";
+    if (documentImage && process.env['GROQ_API_KEY']) {
+      // Using Groq's Llama 3.2 Vision model (Free Tier)
+      const chatCompletion = await groq.chat.completions.create({
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Analyze this image. Is it a valid legal identity document or certificate? Respond with JSON: { \"valid\": boolean, \"type\": string }" },
+              {
+                type: "image_url",
+                image_url: {
+                  url: `data:image/jpeg;base64,${documentImage}`,
+                },
+              },
+            ],
+          },
+        ],
+        model: "llama-3.2-11b-vision-preview",
+        response_format: { type: "json_object" },
+      });
+
+      const responseText = chatCompletion.choices[0]?.message?.content || "{}";
+      const response = JSON.parse(responseText);
+      
+      res.json({ verified: response.valid, reason: `AI verification successful. Document type: ${response.type}` });
+      return;
+    }
     
-    // In a real app, we'd send the image. For this demo, we might mock or try to send if provided.
-    // Assuming client sends base64 without prefix
-    // const result = await model.generateContent([prompt, { inlineData: { data: documentImage, mimeType: "image/jpeg" } }]);
-    // const response = JSON.parse(result.response.text());
-    
-    // Mock response for stability in this environment if no image provided
+    // Mock response for stability in this environment if no image provided or no API key
     res.json({ verified: true, reason: "AI verification successful (Mock)" });
+    return;
   } catch (e) {
-    console.error(e);
+    console.error("Groq AI Error:", e);
     res.status(500).json({ error: "Verification failed" });
+    return;
   }
 });
 
@@ -3680,4 +3705,63 @@ apiRouter.get('/news', (req, res) => {
     page: pageNum,
     totalPages: Math.ceil(filteredNews.length / limitNum)
   });
+});
+
+// AI Chat Endpoint
+apiRouter.post('/ai/chat', async (req, res) => {
+  const { query, location, language } = req.body;
+  
+  if (!query) {
+    res.status(400).json({ error: 'Query is required' });
+    return;
+  }
+  
+  try {
+    if (!process.env['GROQ_API_KEY']) {
+      // Mock response if no API key
+      res.json({
+        text: `<h3>Device Category</h3><p>Electronics</p><h3>Potential Cause</h3><p>Mock response: API key not configured.</p><h3>Home Correction (If Applicable)</h3><ol><li>Check power</li></ol><h3>Professional Service Recommendation</h3><p>Please contact a professional.</p>[CATEGORY: General Maintenance]`
+      });
+      return;
+    }
+    
+    const prompt = `
+      You are an expert technical diagnostic assistant for the 'Reuse & Repair Hub'.
+      Your goal is to help users troubleshoot and repair their broken items.
+      
+      User Query: "${query}"
+      User Location: ${location || 'unknown'}
+      Response Language: ${language || 'English'}
+      
+      Please analyze the query and determine if the issue is a "Minor Home Repair" or a "Major Technical Issue".
+      
+      Provide your response in a structured format using HTML tags:
+      
+      1. <h3>Device Category</h3>: Identify if the device is Electrical, Electronics, or Mechanical.
+      2. <h3>Potential Cause</h3>: Briefly explain what might be wrong.
+      3. <h3>Home Correction (If Applicable)</h3>: If the issue can be safely corrected at home, provide a numbered list (<ol><li>...</li></ol>) of troubleshooting steps.
+      4. <h3>Professional Service Recommendation</h3>: If the issue is a "Major Technical Issue" (e.g., involves complex circuitry, high voltage, or dangerous components):
+         - Clearly state that professional help is required.
+         - Mention that the user should contact a verified ${location || 'local'}-based serviceman from our 'Reuse & Repair Hub' for this specific device issue.
+      
+      At the very end of your response, add a hidden tag: [CATEGORY: category_name]
+      where category_name is the most relevant specialization from this list: 
+      Washing Machine Repair, Fan Repair, AC Repair, Refrigerator Repair, Microwave Repair, TV Repair, Laptop Repair, Mobile Repair, Computer Repair, General Wiring, Inverter Repair, Solar Panel Maintenance, Plumbing, Carpentry, Home Security Systems, Structural Repair, Transmission Line Repair, Substation Maintenance, Cable Installation, Transformer Repair, Electrical Testing, Earthing Systems, High Voltage Systems, General Maintenance.
+      
+      Pick the most relevant one.
+      
+      Keep the tone professional, encouraging, and safety-first.
+    `;
+    
+    const chatCompletion = await groq.chat.completions.create({
+      messages: [{ role: "user", content: prompt }],
+      model: "llama-3.3-70b-versatile",
+    });
+    
+    const text = chatCompletion.choices[0]?.message?.content || "";
+    res.json({ text });
+  } catch (e) {
+    console.error("Groq AI Chat Error:", e);
+    res.status(500).json({ error: "AI generation failed" });
+  }
 });

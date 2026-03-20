@@ -3,7 +3,6 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { Chart, registerables } from 'chart.js';
-import { GoogleGenAI } from '@google/genai';
 import { DashboardStats, Serviceman, User, Booking, Message } from './types';
 import { AuthService } from './auth.service';
 
@@ -28,9 +27,11 @@ import { AuthService } from './auth.service';
         <!-- Header -->
         <div class="flex items-center justify-between mb-8">
             <div class="flex items-center gap-4">
-                <button (click)="goBack()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                    <span class="material-icons text-gray-600">arrow_back</span>
-                </button>
+                @if (showProfile()) {
+                    <button (click)="showProfile.set(false)" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                        <span class="material-icons text-gray-600">arrow_back</span>
+                    </button>
+                }
                 <div>
                     <h1 class="text-3xl font-display font-bold text-gray-900">
                         @if (showProfile()) { My Profile }
@@ -695,14 +696,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
     }
   }
 
-  goBack() {
-    if (this.showProfile()) {
-      this.showProfile.set(false);
-    } else {
-      window.history.back();
-    }
-  }
-
   logout() {
       this.auth.logout();
       window.location.href = '/'; // Simple redirect to home
@@ -824,41 +817,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
       const user = this.auth.currentUser();
       const location = user ? `${user.city || 'your city'}, ${user.country || 'your country'}` : 'your location';
       
-      const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
-      const prompt = `
-        You are an expert technical diagnostic assistant for the 'Reuse & Repair Hub'.
-        Your goal is to help users troubleshoot and repair their broken items.
-        
-        User Query: "${this.query}"
-        User Location: ${location}
-        Response Language: ${this.language || 'English'}
-        
-        Please analyze the query and determine if the issue is a "Minor Home Repair" or a "Major Technical Issue".
-        
-        Provide your response in a structured format using HTML tags:
-        
-        1. <h3>Device Category</h3>: Identify if the device is Electrical, Electronics, or Mechanical.
-        2. <h3>Potential Cause</h3>: Briefly explain what might be wrong.
-        3. <h3>Home Correction (If Applicable)</h3>: If the issue can be safely corrected at home, provide a numbered list (<ol><li>...</li></ol>) of troubleshooting steps.
-        4. <h3>Professional Service Recommendation</h3>: If the issue is a "Major Technical Issue" (e.g., involves complex circuitry, high voltage, or dangerous components):
-           - Clearly state that professional help is required.
-           - Mention that the user should contact a verified ${location}-based serviceman from our 'Reuse & Repair Hub' for this specific device issue.
-        
-        At the very end of your response, add a hidden tag: [CATEGORY: category_name]
-        where category_name is the most relevant specialization from this list: 
-        Washing Machine Repair, Fan Repair, AC Repair, Refrigerator Repair, Microwave Repair, TV Repair, Laptop Repair, Mobile Repair, Computer Repair, General Wiring, Inverter Repair, Solar Panel Maintenance, Plumbing, Carpentry, Home Security Systems, Structural Repair, Transmission Line Repair, Substation Maintenance, Cable Installation, Transformer Repair, Electrical Testing, Earthing Systems, High Voltage Systems, General Maintenance.
-        
-        Pick the most relevant one.
-        
-        Keep the tone professional, encouraging, and safety-first.
-      `;
-      
-      const response = await ai.models.generateContent({
-        model: "gemini-3.1-pro-preview",
-        contents: prompt,
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query: this.query,
+          location,
+          language: this.language
+        })
       });
       
-      const text = response.text || "Sorry, I couldn't generate a response.";
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
+      }
+      
+      const data = await response.json();
+      const text = data.text || "Sorry, I couldn't generate a response.";
       
       // Extract category
       const categoryMatch = text.match(/\[CATEGORY:\s*(.*?)\]/);
@@ -874,7 +848,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
           const broadRecommended = this.servicemen()
             .filter(s => s.specializations.some(spec => {
               const words = category.toLowerCase().split(' ');
-              return words.some(w => w.length > 3 && spec.toLowerCase().includes(w));
+              return words.some((w: string) => w.length > 3 && spec.toLowerCase().includes(w));
             }))
             .sort((a, b) => (a.reports || 0) - (b.reports || 0))
             .slice(0, 3);
