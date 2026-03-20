@@ -46,12 +46,22 @@ export class AuthService {
 
   async sendEmailOtp(email: string) {
     const baseUrl = typeof window !== 'undefined' ? '' : 'http://localhost:3000';
-    const res = await fetch(`${baseUrl}/api/auth/send-email-otp`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
-    return await res.json();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+
+    try {
+      const res = await fetch(`${baseUrl}/api/auth/send-email-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timeoutId);
+      throw err;
+    }
   }
 
   async verifyOtp(mobile: string, otp: string) {

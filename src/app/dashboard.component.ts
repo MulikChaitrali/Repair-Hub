@@ -1,4 +1,4 @@
-import { Component, OnInit, ElementRef, ViewChild, PLATFORM_ID, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, ElementRef, ViewChild, PLATFORM_ID, inject, signal, computed, OnDestroy } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -28,11 +28,9 @@ import { AuthService } from './auth.service';
         <!-- Header -->
         <div class="flex items-center justify-between mb-8">
             <div class="flex items-center gap-4">
-                @if (showProfile()) {
-                    <button (click)="showProfile.set(false)" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                        <span class="material-icons text-gray-600">arrow_back</span>
-                    </button>
-                }
+                <button (click)="goBack()" class="p-2 hover:bg-gray-100 rounded-full transition-colors">
+                    <span class="material-icons text-gray-600">arrow_back</span>
+                </button>
                 <div>
                     <h1 class="text-3xl font-display font-bold text-gray-900">
                         @if (showProfile()) { My Profile }
@@ -48,6 +46,14 @@ import { AuthService } from './auth.service';
             </div>
             <div class="flex gap-3">
                 @if (!showProfile()) {
+                    <button routerLink="/news" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors shadow-sm font-medium flex items-center gap-2">
+                        <span class="material-icons text-sm">article</span>
+                        News
+                    </button>
+                    <button routerLink="/bookings" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors shadow-sm font-medium flex items-center gap-2">
+                        <span class="material-icons text-sm">event_note</span>
+                        My Bookings
+                    </button>
                     <button (click)="openProfile()" class="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors shadow-sm font-medium flex items-center gap-2">
                         <span class="material-icons text-sm">person</span>
                         Profile
@@ -351,7 +357,10 @@ import { AuthService } from './auth.service';
                                 <div class="text-center text-gray-500 py-8">No messages yet.</div>
                             }
                             @for (conv of conversations(); track conv.id) {
-                                <div class="p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors flex items-center justify-between cursor-pointer" (click)="openChat(conv.senderId === auth.currentUser()?.id ? conv.receiverId : conv.senderId)">
+                                <button 
+                                    (click)="openChat(conv.senderId === auth.currentUser()?.id ? conv.receiverId : conv.senderId)"
+                                    class="w-full text-left p-4 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors flex items-center justify-between cursor-pointer"
+                                >
                                     <div class="flex items-center gap-4">
                                         <div class="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 font-bold">
                                             <span class="material-icons">person</span>
@@ -364,7 +373,7 @@ import { AuthService } from './auth.service';
                                     <div class="text-xs text-gray-400">
                                         {{ conv.createdAt | date:'short' }}
                                     </div>
-                                </div>
+                                </button>
                             }
                         </div>
                     </div>
@@ -427,7 +436,8 @@ import { AuthService } from './auth.service';
 
             <!-- Floating Chat Window -->
             @if (showAIDiagnosis()) {
-                <div class="fixed bottom-6 right-6 w-[400px] max-w-[calc(100vw-3rem)] bg-white rounded-3xl shadow-2xl border border-gray-100 z-50 flex flex-col overflow-hidden animate-fade-in-up" style="max-height: 600px; height: 80vh;">
+                <div class="fixed bg-white shadow-2xl border border-gray-100 z-50 flex flex-col overflow-hidden animate-fade-in-up transition-all duration-300" 
+                     [ngClass]="isChatMaximized() ? 'inset-4 w-auto h-auto rounded-xl' : 'bottom-6 right-6 w-[400px] max-w-[calc(100vw-3rem)] h-[80vh] max-h-[600px] rounded-3xl'">
                     <!-- Header -->
                     <div class="bg-gradient-to-r from-green-600 to-green-700 p-4 flex items-center justify-between text-white">
                         <div class="flex items-center gap-3">
@@ -440,66 +450,84 @@ import { AuthService } from './auth.service';
                             </div>
                         </div>
                         <div class="flex items-center gap-2">
+                            <button (click)="clearChatHistory()" class="p-1.5 hover:bg-white/20 rounded-full transition-colors flex items-center justify-center" title="Clear Chat">
+                                <span class="material-icons text-sm">delete_sweep</span>
+                            </button>
                             <select [(ngModel)]="language" class="bg-white/10 text-white text-[10px] border-none rounded focus:ring-0 py-1 px-2 cursor-pointer appearance-none">
                                 <option value="English" class="text-gray-900">EN</option>
                                 <option value="Hindi" class="text-gray-900">HI</option>
                                 <option value="Marathi" class="text-gray-900">MR</option>
                             </select>
-                            <button (click)="toggleAIDiagnosis()" class="p-1.5 hover:bg-white/20 rounded-full transition-colors flex items-center justify-center">
+                            <button (click)="toggleChatMaximize()" class="p-1.5 hover:bg-white/20 rounded-full transition-colors flex items-center justify-center" title="Maximize/Restore">
+                                <span class="material-icons text-sm">{{ isChatMaximized() ? 'close_fullscreen' : 'open_in_full' }}</span>
+                            </button>
+                            <button (click)="toggleAIDiagnosis()" class="p-1.5 hover:bg-white/20 rounded-full transition-colors flex items-center justify-center" title="Close">
                                 <span class="material-icons text-sm">close</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- Chat Area -->
-                    <div class="flex-1 overflow-y-auto p-4 bg-gray-50 custom-scrollbar">
-                        @if (chatResponse()) {
-                            <div class="flex flex-col space-y-4">
-                                <div class="self-end bg-green-600 text-white p-3 rounded-2xl rounded-tr-none text-sm shadow-sm max-w-[85%]">
-                                    {{ lastQuery() }}
-                                </div>
-                                <div class="self-start bg-white text-gray-800 p-4 rounded-2xl rounded-tl-none text-sm border border-gray-200 shadow-sm max-w-[90%]">
-                                    <div class="flex items-center gap-2 mb-2">
-                                        <span class="material-icons text-green-600 text-sm">psychology</span>
-                                        <span class="font-bold text-[10px] uppercase tracking-wider text-green-600">AI Diagnosis</span>
-                                    </div>
-                                    <div class="prose prose-sm max-w-none" [innerHTML]="chatResponse()"></div>
-                                </div>
-
-                                @if (recommendedServicemen().length > 0) {
-                                    <div class="mt-4 animate-fade-in-up">
-                                        <h4 class="text-xs font-bold text-gray-900 mb-2 flex items-center gap-1">
-                                            <span class="material-icons text-green-600 text-xs">verified</span>
-                                            Recommended Experts
-                                        </h4>
-                                        <div class="space-y-2">
-                                            @for (s of recommendedServicemen(); track s.id) {
-                                                <div class="p-2.5 bg-white border border-gray-100 rounded-xl flex items-center justify-between hover:border-green-200 transition-colors shadow-sm">
-                                                    <div class="flex items-center gap-2">
-                                                        <div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600 font-bold text-xs">
-                                                            {{ s.name.charAt(0) }}
-                                                        </div>
-                                                        <div>
-                                                            <p class="text-xs font-bold text-gray-900">{{ s.name }}</p>
-                                                            <p class="text-[9px] text-gray-500 truncate max-w-[120px]">{{ s.specializations.join(', ') }}</p>
-                                                        </div>
-                                                    </div>
-                                                    <a [routerLink]="['/profile', s.id]" class="px-2.5 py-1 bg-green-50 text-green-600 rounded-lg text-[10px] font-bold hover:bg-green-100 transition-colors">
-                                                        View
-                                                    </a>
-                                                </div>
-                                            }
-                                        </div>
-                                    </div>
-                                }
-                            </div>
-                        } @else {
-                            <div class="h-full flex flex-col items-center justify-center text-center text-gray-400 p-6">
+                    <div class="flex-1 overflow-y-auto p-4 bg-gray-50 custom-scrollbar flex flex-col space-y-4">
+                        @if (chatHistory().length === 0 && !loading()) {
+                            <div class="h-full flex flex-col items-center justify-center text-center text-gray-400 p-6 m-auto">
                                 <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mb-4 shadow-sm border border-gray-100">
                                     <span class="material-icons text-3xl text-green-200">psychology</span>
                                 </div>
                                 <p class="text-sm font-medium text-gray-600">How can I help you?</p>
                                 <p class="text-xs mt-2">Describe your broken device or appliance issue for instant troubleshooting.</p>
+                            </div>
+                        }
+
+                        @for (chat of chatHistory(); track $index) {
+                            @if (chat.query) {
+                                <div class="self-end bg-green-600 text-white p-3 rounded-2xl rounded-tr-none text-sm shadow-sm max-w-[85%]">
+                                    {{ chat.query }}
+                                </div>
+                            }
+                            <div class="self-start bg-white text-gray-800 p-4 rounded-2xl rounded-tl-none text-sm border border-gray-200 shadow-sm max-w-[90%]">
+                                <div class="flex items-center gap-2 mb-2">
+                                    <span class="material-icons text-green-600 text-sm">psychology</span>
+                                    <span class="font-bold text-[10px] uppercase tracking-wider text-green-600">AI Diagnosis</span>
+                                </div>
+                                <div class="prose prose-sm max-w-none" [innerHTML]="chat.response"></div>
+                            </div>
+
+                            @if (chat.recommended.length > 0) {
+                                <div class="mt-4 animate-fade-in-up self-start w-full max-w-[90%]">
+                                    <h4 class="text-xs font-bold text-gray-900 mb-2 flex items-center gap-1">
+                                        <span class="material-icons text-green-600 text-xs">verified</span>
+                                        Recommended Experts
+                                    </h4>
+                                    <div class="space-y-2">
+                                        @for (s of chat.recommended; track s.id) {
+                                            <div class="p-2.5 bg-white border border-gray-100 rounded-xl flex items-center justify-between hover:border-green-200 transition-colors shadow-sm">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-green-600 font-bold text-xs">
+                                                        {{ s.name.charAt(0) }}
+                                                    </div>
+                                                    <div>
+                                                        <p class="text-xs font-bold text-gray-900">{{ s.name }}</p>
+                                                        <p class="text-[9px] text-gray-500 truncate max-w-[120px]">{{ s.specializations.join(', ') }}</p>
+                                                    </div>
+                                                </div>
+                                                <a [routerLink]="['/profile', s.id]" class="px-2.5 py-1 bg-green-50 text-green-600 rounded-lg text-[10px] font-bold hover:bg-green-100 transition-colors">
+                                                    View
+                                                </a>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        }
+
+                        @if (loading()) {
+                            <div class="self-end bg-green-600 text-white p-3 rounded-2xl rounded-tr-none text-sm shadow-sm max-w-[85%]">
+                                {{ lastQuery() }}
+                            </div>
+                            <div class="self-start bg-white text-gray-800 p-4 rounded-2xl rounded-tl-none text-sm border border-gray-200 shadow-sm max-w-[90%] flex items-center gap-2">
+                                <div class="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div>
+                                <span class="text-gray-500 text-xs">Analyzing issue...</span>
                             </div>
                         }
                     </div>
@@ -530,7 +558,7 @@ import { AuthService } from './auth.service';
     </div>
   `
 })
-export class DashboardComponent implements OnInit {
+export class DashboardComponent implements OnInit, OnDestroy {
   @ViewChild('pieCanvas') pieCanvas!: ElementRef;
   @ViewChild('barCanvas') barCanvas!: ElementRef;
   
@@ -544,6 +572,7 @@ export class DashboardComponent implements OnInit {
   query = '';
   language = 'English';
   loading = signal(false);
+  chatHistory = signal<{query: string, response: string, recommended: Serviceman[]}[]>([]);
   chatResponse = signal('');
   lastQuery = signal('');
   recommendedServicemen = signal<Serviceman[]>([]);
@@ -551,6 +580,7 @@ export class DashboardComponent implements OnInit {
   cityFilter = signal('');
   showProfile = signal(false);
   showAIDiagnosis = signal(false);
+  isChatMaximized = signal(false);
   editUser: Partial<User> = {};
 
   // Serviceman Dashboard State
@@ -561,13 +591,14 @@ export class DashboardComponent implements OnInit {
   activeMessages = signal<Message[]>([]);
   newChatMessage = '';
   isSendingMessage = signal(false);
-  private chatInterval: any;
+  private chatInterval: ReturnType<typeof setInterval> | undefined;
 
   // Admin Dashboard State
   uploadMessage = signal('');
 
-  async onFileSelected(event: any) {
-    const file = event.target.files[0];
+  async onFileSelected(event: Event) {
+    const target = event.target as HTMLInputElement | null;
+    const file = target?.files?.[0];
     if (!file) return;
 
     const formData = new FormData();
@@ -595,13 +626,16 @@ export class DashboardComponent implements OnInit {
     }
     
     // Reset file input
-    event.target.value = '';
+    if (target) {
+      target.value = '';
+    }
   }
 
   filteredServicemen = computed(() => {
     const filter = this.cityFilter().toLowerCase();
-    if (!filter) return this.servicemen();
-    return this.servicemen().filter(s => 
+    const all = [...this.servicemen()].sort((a, b) => (a.reports || 0) - (b.reports || 0));
+    if (!filter) return all;
+    return all.filter(s => 
         s.address.toLowerCase().includes(filter) || 
         s.name.toLowerCase().includes(filter)
     );
@@ -618,26 +652,39 @@ export class DashboardComponent implements OnInit {
   }
 
   async ngOnInit() {
-    if (this.auth.currentUser()?.role === 'admin') {
+    const user = this.auth.currentUser();
+    if (user?.role === 'admin') {
         await this.fetchStats();
         if (this.isBrowser) {
             // Small delay to ensure canvas is in DOM
             setTimeout(() => this.initCharts(), 100);
         }
-    } else if (this.auth.currentUser()?.role === 'customer') {
+    } else if (user?.role === 'customer') {
         await this.fetchServicemen();
-        this.chatResponse.set(`
-            <div class="space-y-2">
-                <p>Hello! I'm your <strong>AI Repair Assistant</strong>. How can I help you today?</p>
-                <p class="text-xs text-gray-500">You can ask me things like:</p>
-                <ul class="list-disc list-inside text-xs text-gray-500 ml-2">
-                    <li>"My refrigerator is not cooling"</li>
-                    <li>"How to fix a leaky faucet?"</li>
-                    <li>"My smartphone screen is black"</li>
-                </ul>
-            </div>
-        `);
-    } else if (this.auth.currentUser()?.role === 'serviceman') {
+        
+        if (this.isBrowser) {
+            const savedHistory = localStorage.getItem(`chatHistory_${user.id}`);
+            if (savedHistory) {
+                this.chatHistory.set(JSON.parse(savedHistory));
+            } else {
+                this.chatHistory.set([{
+                    query: '',
+                    response: `
+                    <div class="space-y-2">
+                        <p>Hello! I'm your <strong>AI Repair Assistant</strong>. How can I help you today?</p>
+                        <p class="text-xs text-gray-500">You can ask me things like:</p>
+                        <ul class="list-disc list-inside text-xs text-gray-500 ml-2">
+                            <li>"My refrigerator is not cooling"</li>
+                            <li>"How to fix a leaky faucet?"</li>
+                            <li>"My smartphone screen is black"</li>
+                        </ul>
+                    </div>
+                `,
+                    recommended: []
+                }]);
+            }
+        }
+    } else if (user?.role === 'serviceman') {
         await this.fetchServicemanData();
     }
   }
@@ -645,6 +692,14 @@ export class DashboardComponent implements OnInit {
   ngOnDestroy() {
     if (this.chatInterval) {
       clearInterval(this.chatInterval);
+    }
+  }
+
+  goBack() {
+    if (this.showProfile()) {
+      this.showProfile.set(false);
+    } else {
+      window.history.back();
     }
   }
 
@@ -731,6 +786,32 @@ export class DashboardComponent implements OnInit {
     this.showAIDiagnosis.set(!this.showAIDiagnosis());
   }
 
+  toggleChatMaximize() {
+    this.isChatMaximized.set(!this.isChatMaximized());
+  }
+
+  clearChatHistory() {
+    const user = this.auth.currentUser();
+    if (user && this.isBrowser) {
+        localStorage.removeItem(`chatHistory_${user.id}`);
+    }
+    this.chatHistory.set([{
+        query: '',
+        response: `
+        <div class="space-y-2">
+            <p>Hello! I'm your <strong>AI Repair Assistant</strong>. How can I help you today?</p>
+            <p class="text-xs text-gray-500">You can ask me things like:</p>
+            <ul class="list-disc list-inside text-xs text-gray-500 ml-2">
+                <li>"My refrigerator is not cooling"</li>
+                <li>"How to fix a leaky faucet?"</li>
+                <li>"My smartphone screen is black"</li>
+            </ul>
+        </div>
+    `,
+        recommended: []
+    }]);
+  }
+
   async askAI() {
     if (!this.query.trim()) return;
     
@@ -783,18 +864,20 @@ export class DashboardComponent implements OnInit {
       const categoryMatch = text.match(/\[CATEGORY:\s*(.*?)\]/);
       if (categoryMatch) {
         const category = categoryMatch[1].trim();
-        const recommended = this.servicemen().filter(s => 
-          s.specializations.some(spec => spec.toLowerCase().includes(category.toLowerCase()))
-        ).slice(0, 3);
+        const recommended = this.servicemen()
+          .filter(s => s.specializations.some(spec => spec.toLowerCase().includes(category.toLowerCase())))
+          .sort((a, b) => (a.reports || 0) - (b.reports || 0))
+          .slice(0, 3);
         
         // If no exact match, try a broader search
         if (recommended.length === 0) {
-          const broadRecommended = this.servicemen().filter(s => 
-            s.specializations.some(spec => {
+          const broadRecommended = this.servicemen()
+            .filter(s => s.specializations.some(spec => {
               const words = category.toLowerCase().split(' ');
               return words.some(w => w.length > 3 && spec.toLowerCase().includes(w));
-            })
-          ).slice(0, 3);
+            }))
+            .sort((a, b) => (a.reports || 0) - (b.reports || 0))
+            .slice(0, 3);
           this.recommendedServicemen.set(broadRecommended);
         } else {
           this.recommendedServicemen.set(recommended);
@@ -813,6 +896,17 @@ export class DashboardComponent implements OnInit {
         this.chatResponse.set("Sorry, I couldn't process your request right now.");
       }
     } finally {
+      this.chatHistory.update(history => {
+        const newHistory = [...history, {
+          query: this.lastQuery(),
+          response: this.chatResponse(),
+          recommended: this.recommendedServicemen()
+        }];
+        if (this.isBrowser && this.auth.currentUser()) {
+            localStorage.setItem(`chatHistory_${this.auth.currentUser()?.id}`, JSON.stringify(newHistory));
+        }
+        return newHistory;
+      });
       this.loading.set(false);
       this.query = '';
     }

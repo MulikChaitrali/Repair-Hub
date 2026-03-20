@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators, AbstractControl } from '@angular/forms';
@@ -37,6 +37,9 @@ import { AuthService } from './auth.service';
 
       <!-- Right Side: Form -->
       <div class="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50 overflow-y-auto h-screen relative">
+        <button (click)="goBack()" class="absolute top-8 left-8 p-2 rounded-full bg-white border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors flex items-center justify-center z-20">
+          <span class="material-icons text-gray-600">arrow_back</span>
+        </button>
         <div class="absolute top-0 right-0 w-64 h-64 bg-green-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
         
         <div class="w-full max-w-md bg-white/80 backdrop-blur-xl p-8 rounded-2xl shadow-xl border border-white/50 my-8 relative z-10">
@@ -47,6 +50,18 @@ import { AuthService } from './auth.service';
           
           <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="space-y-6">
             
+            @if (errorMessage()) {
+              <div class="p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm animate-shake">
+                {{ errorMessage() }}
+              </div>
+            }
+
+            @if (statusMessage()) {
+              <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-600 text-sm animate-fade-in">
+                {{ statusMessage() }}
+              </div>
+            }
+
             <!-- STEP 1: Basic Details -->
             @if (currentStep() === 1) {
               <div class="space-y-4 animate-slide-in">
@@ -205,7 +220,7 @@ import { AuthService } from './auth.service';
     </div>
   `
 })
-export class RegisterComponent {
+export class RegisterComponent implements OnInit {
   fb = inject(FormBuilder);
   auth = inject(AuthService);
   router = inject(Router);
@@ -214,6 +229,8 @@ export class RegisterComponent {
   isSubmitting = signal(false);
   showOtpModal = signal(false);
   isVerifying = signal(false);
+  errorMessage = signal('');
+  statusMessage = signal('');
   otpCode = '';
   otpError = signal('');
   otpMessage = signal('');
@@ -238,6 +255,16 @@ export class RegisterComponent {
     documentImage: ['']
   }, { validators: this.passwordMatchValidator });
 
+  goBack() {
+    window.history.back();
+  }
+
+  ngOnInit() {
+    if (this.auth.currentUser()) {
+      this.router.navigate(['/dashboard']);
+    }
+  }
+
   passwordMatchValidator(g: AbstractControl) {
     return g.get('password')?.value === g.get('confirmPassword')?.value
       ? null : { mismatch: true };
@@ -261,8 +288,12 @@ export class RegisterComponent {
   }
 
   async onSubmit() {
+    this.errorMessage.set('');
+    this.statusMessage.set('');
+    
     if (this.registerForm.valid) {
       this.isSubmitting.set(true);
+      this.statusMessage.set('Sending verification code...');
       try {
         const email = this.registerForm.get('email')?.value;
         if (email) {
@@ -270,14 +301,33 @@ export class RegisterComponent {
           if (res.success) {
             this.otpMessage.set(res.message);
             this.showOtpModal.set(true);
+            this.statusMessage.set('');
           } else {
-            alert(res.error || 'Failed to send OTP');
+            this.errorMessage.set(res.error || 'Failed to send OTP. Please try again.');
+            this.statusMessage.set('');
           }
+        } else {
+          this.errorMessage.set('Email address is missing. Please go back to step 1.');
+          this.statusMessage.set('');
         }
-      } catch {
-        alert('An error occurred');
+      } catch (err) {
+        console.error('Registration error:', err);
+        this.errorMessage.set('A network error occurred. Please check your connection.');
+        this.statusMessage.set('');
       } finally {
         this.isSubmitting.set(false);
+      }
+    } else {
+      this.errorMessage.set('Please check the form for errors.');
+      this.registerForm.markAllAsTouched();
+      
+      // Check for specific errors to help the user
+      if (this.registerForm.hasError('mismatch')) {
+        this.errorMessage.set('Passwords do not match.');
+      } else if (this.registerForm.get('password')?.invalid) {
+        this.errorMessage.set('Password must be at least 8 characters and include both letters and numbers.');
+      } else if (this.registerForm.get('username')?.invalid) {
+        this.errorMessage.set('Username must be at least 3 characters.');
       }
     }
   }

@@ -2,7 +2,7 @@ import { Component, inject, signal, OnInit, PLATFORM_ID, OnDestroy } from '@angu
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Serviceman } from './types';
+import { Serviceman, Message } from './types';
 import { AuthService } from './auth.service';
 
 @Component({
@@ -11,6 +11,14 @@ import { AuthService } from './auth.service';
   imports: [CommonModule, RouterModule, ReactiveFormsModule],
   template: `
     <div class="min-h-screen bg-gray-50 pt-24 pb-12 px-4 sm:px-6 lg:px-8">
+      <!-- Back Button -->
+      <div class="max-w-5xl mx-auto mb-6">
+        <button (click)="goBack()" class="flex items-center gap-2 text-gray-600 hover:text-green-600 transition-colors font-medium">
+          <span class="material-icons">arrow_back</span>
+          Back
+        </button>
+      </div>
+
       @if (serviceman()) {
         <div class="max-w-5xl mx-auto">
           <!-- Profile Header -->
@@ -101,7 +109,7 @@ import { AuthService } from './auth.service';
                                 <div>
                                     <h4 class="font-medium text-gray-900">General Repair</h4>
                                     <p class="text-sm text-gray-500">Diagnosis and fix for common appliance issues.</p>
-                                    <p class="text-sm font-bold text-gray-900 mt-1">$40 - $80</p>
+                                    <p class="text-sm font-bold text-gray-900 mt-1">₹250 - ₹500</p>
                                 </div>
                             </li>
                              <li class="flex items-start gap-3 pb-4 border-b border-gray-50 last:border-0">
@@ -111,7 +119,7 @@ import { AuthService } from './auth.service';
                                 <div>
                                     <h4 class="font-medium text-gray-900">Maintenance Check</h4>
                                     <p class="text-sm text-gray-500">Preventative maintenance to extend device life.</p>
-                                    <p class="text-sm font-bold text-gray-900 mt-1">$30</p>
+                                    <p class="text-sm font-bold text-gray-900 mt-1">₹150</p>
                                 </div>
                             </li>
                         </ul>
@@ -194,21 +202,21 @@ import { AuthService } from './auth.service';
                     <form [formGroup]="bookingForm" (ngSubmit)="submitBooking()" class="space-y-4">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
-                                <input type="text" formControlName="customerName" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                                <label for="customerName" class="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
+                                <input id="customerName" type="text" formControlName="customerName" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
-                                <input type="tel" formControlName="phone" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                                <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Phone Number</label>
+                                <input id="phone" type="tel" formControlName="phone" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Address / Location</label>
-                            <input type="text" formControlName="address" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                            <label for="address" class="block text-sm font-medium text-gray-700 mb-1">Address / Location</label>
+                            <input id="address" type="text" formControlName="address" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
-                            <select formControlName="serviceType" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                            <label for="serviceType" class="block text-sm font-medium text-gray-700 mb-1">Service Type</label>
+                            <select id="serviceType" formControlName="serviceType" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                                 <option value="">Select a service</option>
                                 @for (spec of serviceman()?.specializations; track spec) {
                                     <option [value]="spec">{{ spec }}</option>
@@ -218,17 +226,17 @@ import { AuthService } from './auth.service';
                         </div>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Preferred Date</label>
-                                <input type="date" formControlName="preferredDate" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                                <label for="preferredDate" class="block text-sm font-medium text-gray-700 mb-1">Preferred Date</label>
+                                <input id="preferredDate" type="date" formControlName="preferredDate" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                             </div>
                             <div>
-                                <label class="block text-sm font-medium text-gray-700 mb-1">Preferred Time</label>
-                                <input type="time" formControlName="preferredTime" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
+                                <label for="preferredTime" class="block text-sm font-medium text-gray-700 mb-1">Preferred Time</label>
+                                <input id="preferredTime" type="time" formControlName="preferredTime" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">Problem Description</label>
-                            <textarea formControlName="problemDescription" rows="3" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"></textarea>
+                            <label for="problemDescription" class="block text-sm font-medium text-gray-700 mb-1">Problem Description</label>
+                            <textarea id="problemDescription" formControlName="problemDescription" rows="3" class="w-full px-4 py-2 rounded-xl border border-gray-200 focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none"></textarea>
                         </div>
                         <div class="pt-4">
                             <button type="submit" [disabled]="bookingForm.invalid || isSubmitting()" class="w-full py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center">
@@ -310,8 +318,8 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
   isSubmitting = signal(false);
   isSending = signal(false);
   
-  messages = signal<any[]>([]);
-  private messageInterval: any;
+  messages = signal<Message[]>([]);
+  private messageInterval: ReturnType<typeof setInterval> | undefined;
   
   bookingForm = this.fb.group({
     customerName: ['', Validators.required],
@@ -355,6 +363,10 @@ export class ServicemanProfileComponent implements OnInit, OnDestroy {
     if (this.messageInterval) {
       clearInterval(this.messageInterval);
     }
+  }
+
+  goBack() {
+    window.history.back();
   }
 
   async fetchServiceman(id: string) {

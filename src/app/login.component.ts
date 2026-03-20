@@ -1,6 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterModule } from '@angular/router';
+import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from './auth.service';
 
@@ -26,12 +26,22 @@ import { AuthService } from './auth.service';
       </div>
 
       <!-- Right Side: Form -->
-      <div class="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50">
+      <div class="w-full lg:w-1/2 flex items-center justify-center p-8 bg-gray-50 relative">
+        <button (click)="goBack()" class="absolute top-8 left-8 p-2 rounded-full bg-white border border-gray-200 shadow-sm hover:bg-gray-50 transition-colors flex items-center justify-center z-20">
+          <span class="material-icons text-gray-600">arrow_back</span>
+        </button>
         <div class="w-full max-w-md bg-white p-8 rounded-2xl shadow-xl border border-gray-100">
           <div class="text-center mb-8">
             <h2 class="text-3xl font-display font-bold text-gray-900">Welcome Back</h2>
             <p class="text-gray-500 mt-2">Sign in to access your repair hub</p>
           </div>
+          
+          @if (infoMessage()) {
+            <div class="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-xl flex items-start gap-3">
+              <span class="material-icons text-blue-500">info</span>
+              <p class="text-sm text-blue-800">{{ infoMessage() }}</p>
+            </div>
+          }
           
           <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-6">
             @if (!showOtpStep()) {
@@ -137,21 +147,43 @@ import { AuthService } from './auth.service';
     </div>
   `
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   fb = inject(FormBuilder);
   auth = inject(AuthService);
   router = inject(Router);
+  route = inject(ActivatedRoute);
   showForgotModal = false;
   showOtpStep = signal(false);
   otpCode = '';
   otpError = signal('');
   otpMessage = signal('');
+  infoMessage = signal('');
+  returnUrl = '/dashboard';
 
   loginForm = this.fb.group({
     identifier: ['', Validators.required],
     password: ['', Validators.required],
     role: ['customer', Validators.required]
   });
+
+  goBack() {
+    window.history.back();
+  }
+
+  ngOnInit() {
+    this.route.queryParams.subscribe(params => {
+      if (params['message']) {
+        this.infoMessage.set(params['message']);
+      }
+      if (params['returnUrl']) {
+        this.returnUrl = params['returnUrl'];
+      }
+    });
+
+    if (this.auth.currentUser()) {
+      this.router.navigate([this.returnUrl]);
+    }
+  }
 
   async onSubmit() {
     if (this.loginForm.valid) {
@@ -167,7 +199,7 @@ export class LoginComponent {
 
       const res = await this.auth.login(identifier!, role!, password!);
       if (res.user) {
-        this.router.navigate(['/dashboard']);
+        this.router.navigate([this.returnUrl]);
       } else {
         alert(res.error || 'Invalid credentials');
       }
@@ -178,7 +210,7 @@ export class LoginComponent {
     const { identifier, role, password } = this.loginForm.value;
     const res = await this.auth.login(identifier!, role!, password!, this.otpCode);
     if (res.user) {
-      this.router.navigate(['/dashboard']);
+      this.router.navigate([this.returnUrl]);
     } else {
       this.otpError.set(res.error || 'Invalid verification code');
     }
@@ -187,6 +219,6 @@ export class LoginComponent {
   async loginWithGoogle() {
     // Mock Google Login
     await this.auth.login('google_user', 'customer');
-    this.router.navigate(['/dashboard']);
+    this.router.navigate([this.returnUrl]);
   }
 }

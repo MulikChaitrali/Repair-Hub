@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import Parser from 'rss-parser';
 
 // --- In-Memory Database ---
 
@@ -15,6 +16,17 @@ const transporter = nodemailer.createTransport({
   }
 });
 
+export interface NewsArticle {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  url: string;
+  imageUrl: string;
+  publishedAt: string;
+  category: string;
+}
+
 export interface Serviceman {
   id: string;
   name: string;
@@ -26,6 +38,7 @@ export interface Serviceman {
   verified: boolean;
   rating: number;
   reviews: number;
+  reports: number;
   specializations: string[];
 }
 
@@ -66,7 +79,7 @@ export interface Booking {
   preferredDate: string;
   preferredTime: string;
   problemDescription: string;
-  status: 'pending' | 'accepted' | 'completed' | 'cancelled';
+  status: 'pending' | 'accepted' | 'declined' | 'completed' | 'cancelled';
   createdAt: string;
 }
 
@@ -78,11 +91,121 @@ export interface Message {
   createdAt: string;
 }
 
+export interface Report {
+  id: string;
+  reporterId: string;
+  servicemanId: string;
+  reason: string;
+  description: string;
+  createdAt: string;
+}
+
 const bookingsStore: Booking[] = [];
 const messagesStore: Message[] = [];
+const reportsStore: Report[] = [];
+let newsStore: NewsArticle[] = [];
+
+// --- News Fetching Logic ---
+const rssParser = new Parser({
+  customFields: {
+    item: ['media:content', 'description']
+  }
+});
+
+const NEWS_KEYWORDS = ['reuse', 'repair', 'refurbishment', 'upcycling', 'circular economy', 'e-waste', 'recycling', 'sustainability', 'right-to-repair'];
+const EXCLUDED_KEYWORDS = ['car repair', 'auto repair', 'vehicle repair', 'plumbing service', 'ad', 'sponsored', 'promo'];
+
+async function fetchNews() {
+  try {
+    console.log('[News] Fetching latest news...');
+    // Google News RSS for sustainability and repair topics
+    const feedUrl = 'https://news.google.com/rss/search?q=sustainability+OR+%22right+to+repair%22+OR+%22circular+economy%22+OR+e-waste+OR+upcycling&hl=en-US&gl=US&ceid=US:en';
+    const feed = await rssParser.parseURL(feedUrl);
+    
+    const newArticles: NewsArticle[] = [];
+    
+    for (const item of feed.items) {
+      const title = item.title || '';
+      const summary = item.contentSnippet || item.description || '';
+      const content = (title + ' ' + summary).toLowerCase();
+      
+      // Filter out irrelevant content
+      if (EXCLUDED_KEYWORDS.some(kw => content.includes(kw))) continue;
+      
+      // Check if it matches our topics (Google News search already filters somewhat, but we double check)
+      if (!NEWS_KEYWORDS.some(kw => content.includes(kw))) continue;
+      
+      // Extract image if available (Google News RSS usually doesn't have great images, we'll use a fallback or try to extract)
+      let imageUrl = 'https://picsum.photos/seed/' + encodeURIComponent(title.substring(0, 20)) + '/800/400';
+      if (item['media:content'] && item['media:content']['$'] && item['media:content']['$'].url) {
+        imageUrl = item['media:content']['$'].url;
+      } else {
+        // Try to extract from description HTML
+        const imgMatch = item.description?.match(/<img[^>]+src="([^">]+)"/);
+        if (imgMatch && imgMatch[1]) {
+          imageUrl = imgMatch[1];
+        }
+      }
+      
+      // Determine category based on keywords
+      let category = 'Sustainability';
+      if (content.includes('repair') || content.includes('right-to-repair')) category = 'Repair';
+      else if (content.includes('e-waste') || content.includes('recycling')) category = 'E-Waste';
+      else if (content.includes('upcycling') || content.includes('reuse')) category = 'Upcycling';
+      else if (content.includes('circular economy')) category = 'Circular Economy';
+
+      newArticles.push({
+        id: item.guid || item.link || Math.random().toString(36).substring(7),
+        title: title,
+        summary: summary.substring(0, 150) + (summary.length > 150 ? '...' : ''),
+        source: item.creator || 'News Source',
+        url: item.link || '',
+        imageUrl: imageUrl,
+        publishedAt: item.isoDate || new Date().toISOString(),
+        category: category
+      });
+    }
+    
+    // Merge with existing, remove duplicates based on URL or title
+    const existingUrls = new Set(newsStore.map(a => a.url));
+    const existingTitles = new Set(newsStore.map(a => a.title));
+    
+    const uniqueNewArticles = newArticles.filter(a => !existingUrls.has(a.url) && !existingTitles.has(a.title));
+    
+    newsStore = [...uniqueNewArticles, ...newsStore]
+      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
+      .slice(0, 100); // Keep only latest 100 articles
+      
+    console.log(`[News] Added ${uniqueNewArticles.length} new articles. Total: ${newsStore.length}`);
+  } catch (error) {
+    console.error('[News] Error fetching news:', error);
+  }
+}
+
+// Initial fetch and schedule every 30 minutes
+fetchNews();
+setInterval(fetchNews, 30 * 60 * 1000);
 
 // Seed Data from User Request
 const initialServicemenData: RawServiceman[] = [
+  {
+    "Sr. No": "0-1",
+    "Name of Agency / Contractor": "BARAMATI REFRIGERATION",
+    "Address": "At post suyog society taluka baramati dist pune pin code",
+    "Class of Registration": "A",
+    "Contact Details": "090752 06441",
+    "Contact person": "Owner",
+    "Eligible Criteria of work": "Air conditioning repair service. Rating: 5.0 (4 reviews). Review: Good service and fast service technician very fast service provide"
+  },
+  {
+    "Sr. No": "0-2",
+    "Name of Agency / Contractor": "Apple Service Centre (iCare)",
+    "Address": "Baramati, Maharashtra 413102",
+    "Class of Registration": "A",
+    "Contact Details": "Apple Service",
+    "Contact person": "Manager",
+    "Eligible Criteria of work": "Mobile phone repair shop. Rating: 4.9 (412 reviews)."
+  },
   {
     "Sr. No": "1",
     "Name of Agency / Contractor": "A. M. Kachela",
@@ -3121,6 +3244,7 @@ export const db = {
     verified: true,
     rating: 4 + Math.random(),
     reviews: Math.floor(Math.random() * 100),
+    reports: 0,
     specializations: getSpecializations(s["Eligible Criteria of work"])
   })) as Serviceman[],
   users: [] as User[],
@@ -3188,19 +3312,15 @@ apiRouter.post('/auth/send-email-otp', async (req, res) => {
 
   // Try to send real email if configured
   if (process.env['EMAIL_USER'] && process.env['EMAIL_PASS']) {
-    try {
-      await transporter.sendMail({
-        from: `"Reuse & Repair Hub" <${process.env['EMAIL_USER']}>`,
-        to: email,
-        subject: "Your Verification Code",
-        text: `Your OTP for account verification is: ${otp}`,
-        html: `<b>Your OTP for account verification is: ${otp}</b>`
-      });
-      return res.json({ success: true, message: 'OTP sent to email' });
-    } catch (error) {
-      console.error('Email sending failed:', error);
-      return res.status(500).json({ error: 'Failed to send email' });
-    }
+    transporter.sendMail({
+      from: `"Reuse & Repair Hub" <${process.env['EMAIL_USER']}>`,
+      to: email,
+      subject: "Your Verification Code",
+      text: `Your OTP for account verification is: ${otp}`,
+      html: `<b>Your OTP for account verification is: ${otp}</b>`
+    }).catch(error => console.error('Email sending failed:', error));
+    
+    return res.json({ success: true, message: 'OTP sent to email' });
   } else {
     // Fallback for demo
     return res.json({ success: true, message: `OTP sent to email (Demo: ${otp})`, demoOtp: otp });
@@ -3260,6 +3380,7 @@ apiRouter.post('/auth/register', (req, res) => {
       verified: false,
       rating: 0,
       reviews: 0,
+      reports: 0,
       specializations: details.services ? (details.services as string).split(',') : []
     };
     db.servicemen.push(newServiceman);
@@ -3323,7 +3444,7 @@ apiRouter.post('/serviceman/upload', upload.single('file'), async (req, res) => 
 
   try {
     if (fileName.endsWith('.csv')) {
-      const results: any[] = [];
+      const results: Record<string, string>[] = [];
       const stream = Readable.from(fileBuffer);
       
       await new Promise((resolve, reject) => {
@@ -3346,6 +3467,7 @@ apiRouter.post('/serviceman/upload', upload.single('file'), async (req, res) => 
           verified: true,
           rating: 4 + Math.random(),
           reviews: Math.floor(Math.random() * 100),
+          reports: 0,
           specializations: getSpecializations(row['Eligible Criteria of work'] || row['criteria'] || '')
         });
       }
@@ -3353,6 +3475,7 @@ apiRouter.post('/serviceman/upload', upload.single('file'), async (req, res) => 
       const workbook = xlsx.read(fileBuffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const results = xlsx.utils.sheet_to_json(sheet) as any[];
 
       for (const row of results) {
@@ -3367,6 +3490,7 @@ apiRouter.post('/serviceman/upload', upload.single('file'), async (req, res) => 
           verified: true,
           rating: 4 + Math.random(),
           reviews: Math.floor(Math.random() * 100),
+          reports: 0,
           specializations: getSpecializations(row['Eligible Criteria of work'] || row['criteria'] || '')
         });
       }
@@ -3385,7 +3509,9 @@ apiRouter.post('/serviceman/upload', upload.single('file'), async (req, res) => 
 
 // Serviceman
 apiRouter.get('/serviceman/list', (req, res) => {
-  res.json(db.servicemen);
+  // Sort by reports ascending (less reported first)
+  const sorted = [...db.servicemen].sort((a, b) => a.reports - b.reports);
+  res.json(sorted);
 });
 
 apiRouter.post('/serviceman/verify', async (req, res) => {
@@ -3442,6 +3568,23 @@ apiRouter.get('/bookings', (req, res) => {
   res.json(userBookings);
 });
 
+apiRouter.patch('/bookings/:id', (req, res) => {
+  const { id } = req.params;
+  const { preferredDate, preferredTime, status } = req.body;
+  
+  const bookingIndex = bookingsStore.findIndex(b => b.id === id);
+  if (bookingIndex === -1) {
+    return res.status(404).json({ error: 'Booking not found' });
+  }
+  
+  const booking = bookingsStore[bookingIndex];
+  if (preferredDate) booking.preferredDate = preferredDate;
+  if (preferredTime) booking.preferredTime = preferredTime;
+  if (status) booking.status = status as 'pending' | 'accepted' | 'declined' | 'completed' | 'cancelled';
+  
+  return res.json({ success: true, booking });
+});
+
 // Messages
 apiRouter.post('/messages', (req, res) => {
   const message: Message = {
@@ -3483,4 +3626,58 @@ apiRouter.get('/messages', (req, res) => {
     
     res.json(Array.from(conversations.values()).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
   }
+});
+
+// Reports
+apiRouter.post('/reports', (req, res) => {
+  const report: Report = {
+    ...req.body,
+    id: uuidv4(),
+    createdAt: new Date().toISOString()
+  };
+  reportsStore.push(report);
+  
+  // Increment report count for serviceman
+  const serviceman = db.servicemen.find(s => s.id === report.servicemanId);
+  if (serviceman) {
+    serviceman.reports = (serviceman.reports || 0) + 1;
+  }
+  
+  res.json({ success: true, report });
+});
+
+apiRouter.get('/reports', (req, res) => {
+  res.json(reportsStore);
+});
+
+apiRouter.get('/news', (req, res) => {
+  const { category, search, page = '1', limit = '10' } = req.query;
+  
+  let filteredNews = [...newsStore];
+  
+  if (category && category !== 'All') {
+    filteredNews = filteredNews.filter(n => n.category.toLowerCase() === (category as string).toLowerCase());
+  }
+  
+  if (search) {
+    const searchLower = (search as string).toLowerCase();
+    filteredNews = filteredNews.filter(n => 
+      n.title.toLowerCase().includes(searchLower) || 
+      n.summary.toLowerCase().includes(searchLower)
+    );
+  }
+  
+  const pageNum = parseInt(page as string, 10);
+  const limitNum = parseInt(limit as string, 10);
+  const startIndex = (pageNum - 1) * limitNum;
+  const endIndex = pageNum * limitNum;
+  
+  const paginatedNews = filteredNews.slice(startIndex, endIndex);
+  
+  res.json({
+    articles: paginatedNews,
+    total: filteredNews.length,
+    page: pageNum,
+    totalPages: Math.ceil(filteredNews.length / limitNum)
+  });
 });

@@ -1,8 +1,10 @@
-import { Component, AfterViewInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, AfterViewInit, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
+import { HttpClient } from '@angular/common/http';
 import { animate, stagger, scroll } from "motion";
 import { AuthService } from './auth.service';
+import { NewsArticle } from './types';
 
 @Component({
   selector: 'app-home',
@@ -79,11 +81,11 @@ import { AuthService } from './auth.service';
             </p>
             
             <div class="flex flex-wrap justify-center gap-4 pt-8">
-              <a routerLink="/register" class="px-8 py-4 bg-green-600 text-white rounded-2xl font-bold text-lg hover:bg-green-700 transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1 flex items-center">
+              <a routerLink="/login" class="px-8 py-4 bg-green-600 text-white rounded-2xl font-bold text-lg hover:bg-green-700 transition-all shadow-xl shadow-green-900/20 hover:-translate-y-1 flex items-center">
                 Find Repair Expert
                 <span class="material-icons ml-2 text-sm">arrow_forward</span>
               </a>
-              <a routerLink="/register" class="px-8 py-4 bg-white/10 backdrop-blur-md border border-white/30 text-white rounded-2xl font-bold text-lg hover:bg-white/20 transition-all shadow-sm hover:shadow-md hover:-translate-y-1 flex items-center">
+              <a routerLink="/login" class="px-8 py-4 bg-white/10 backdrop-blur-md border border-white/30 text-white rounded-2xl font-bold text-lg hover:bg-white/20 transition-all shadow-sm hover:shadow-md hover:-translate-y-1 flex items-center">
                 <span class="material-icons mr-2 text-green-400">smart_toy</span>
                 Ask AI Assistant
               </a>
@@ -392,39 +394,70 @@ import { AuthService } from './auth.service';
          </div>
       </section>
 
-      <!-- 8. BLOG / UPDATES -->
+      <!-- 8. LATEST NEWS -->
       <section class="py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div class="flex justify-between items-end mb-12">
-            <h2 class="text-4xl font-display font-bold text-gray-900">Latest Updates</h2>
-            <a href="#" class="text-green-600 font-bold hover:underline">View All Posts</a>
+            <div>
+                <h2 class="text-4xl font-display font-bold text-gray-900">Reuse & Repair News</h2>
+                <p class="text-gray-500 mt-2">Stay updated with the latest in sustainability and circular economy.</p>
+            </div>
+            <button (click)="viewAllNews()" class="px-6 py-2.5 bg-green-50 text-green-700 rounded-full font-bold hover:bg-green-100 transition-colors flex items-center gap-2">
+                View All News
+                <span class="material-icons text-sm">arrow_forward</span>
+            </button>
         </div>
         
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <button (click)="openModal('How Repair Culture Saves the Planet', 'Extending the life of electronics significantly reduces the demand for raw materials and energy-intensive manufacturing. By repairing instead of replacing, we can collectively lower carbon emissions and prevent hazardous materials from entering our ecosystems.')" class="group cursor-pointer text-left">
-                <div class="h-48 bg-gray-100 rounded-2xl mb-4 overflow-hidden">
-                    <div class="w-full h-full bg-gray-200 group-hover:scale-105 transition-transform duration-500"></div>
-                </div>
-                <p class="text-xs font-bold text-green-600 mb-2">SUSTAINABILITY • 5/17/24</p>
-                <h3 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors">How Repair Culture Saves the Planet</h3>
-                <p class="text-gray-600 text-sm">Discover the environmental impact of extending the lifespan of your everyday items.</p>
-            </button>
-            <button (click)="openModal('Beginner Guide to Home Appliance Repair', 'Most home appliance issues are simpler than they seem. From cleaning lint filters in dryers to checking fuses in blenders, our guide walks you through the basics of troubleshooting and safe DIY repair techniques.')" class="group cursor-pointer text-left">
-                <div class="h-48 bg-gray-100 rounded-2xl mb-4 overflow-hidden">
-                    <div class="w-full h-full bg-gray-200 group-hover:scale-105 transition-transform duration-500"></div>
-                </div>
-                <p class="text-xs font-bold text-green-600 mb-2">DIY • 5/15/24</p>
-                <h3 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors">Beginner Guide to Home Appliance Repair</h3>
-                <p class="text-gray-600 text-sm">Simple fixes you can do yourself with just a screwdriver and some patience.</p>
-            </button>
-            <button (click)="openModal('Why Repair Cafés Are Growing Worldwide', 'Repair Cafés are community spaces where people gather to fix their broken items with the help of volunteer experts. They foster social connection, skill-sharing, and a sense of empowerment over our material world.')" class="group cursor-pointer text-left">
-                <div class="h-48 bg-gray-100 rounded-2xl mb-4 overflow-hidden">
-                    <div class="w-full h-full bg-gray-200 group-hover:scale-105 transition-transform duration-500"></div>
-                </div>
-                <p class="text-xs font-bold text-orange-600 mb-2">COMMUNITY • 5/10/24</p>
-                <h3 class="text-xl font-bold text-gray-900 mb-2 group-hover:text-orange-600 transition-colors">Why Repair Cafés Are Growing Worldwide</h3>
-                <p class="text-gray-600 text-sm">Join the global movement of community-led repair events.</p>
-            </button>
-        </div>
+        @if (loadingNews()) {
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                @for (i of [1,2,3]; track i) {
+                    <div class="animate-pulse">
+                        <div class="h-48 bg-gray-200 rounded-2xl mb-4"></div>
+                        <div class="h-4 bg-gray-200 rounded w-1/4 mb-3"></div>
+                        <div class="h-6 bg-gray-200 rounded w-3/4 mb-3"></div>
+                        <div class="h-4 bg-gray-200 rounded w-full mb-2"></div>
+                        <div class="h-4 bg-gray-200 rounded w-5/6"></div>
+                    </div>
+                }
+            </div>
+        } @else if (news().length === 0) {
+            <div class="text-center py-12 bg-gray-50 rounded-3xl border border-gray-100">
+                <span class="material-icons text-4xl text-gray-400 mb-3">article</span>
+                <h3 class="text-lg font-bold text-gray-900">No news available</h3>
+                <p class="text-gray-500">Check back later for updates on reuse and repair.</p>
+            </div>
+        } @else {
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                @for (article of news(); track article.id) {
+                    <a [href]="article.url" target="_blank" rel="noopener noreferrer" class="group flex flex-col bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
+                        <div class="h-48 bg-gray-100 relative overflow-hidden">
+                            <img [src]="article.imageUrl" [alt]="article.title" referrerpolicy="no-referrer" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://picsum.photos/seed/repair/800/400'">
+                            <div class="absolute top-4 left-4 px-3 py-1 bg-white/90 backdrop-blur-sm text-xs font-bold text-green-700 rounded-full uppercase tracking-wider">
+                                {{ article.category }}
+                            </div>
+                        </div>
+                        <div class="p-6 flex flex-col flex-1">
+                            <div class="flex items-center text-xs text-gray-500 mb-3 gap-2">
+                                <span class="font-medium text-gray-900">{{ article.source }}</span>
+                                <span>•</span>
+                                <span>{{ article.publishedAt | date:'mediumDate' }}</span>
+                            </div>
+                            <h3 class="text-xl font-bold text-gray-900 mb-3 group-hover:text-green-600 transition-colors line-clamp-2">{{ article.title }}</h3>
+                            <p class="text-gray-600 text-sm line-clamp-3 mb-6 flex-1">{{ article.summary }}</p>
+                            <div class="mt-auto flex items-center text-green-600 font-bold text-sm group-hover:gap-2 transition-all">
+                                Read More <span class="material-icons text-sm ml-1">arrow_forward</span>
+                            </div>
+                        </div>
+                    </a>
+                }
+            </div>
+            
+            <div class="mt-12 text-center md:hidden">
+                <button (click)="viewAllNews()" class="w-full px-6 py-3 bg-green-50 text-green-700 rounded-xl font-bold hover:bg-green-100 transition-colors flex items-center justify-center gap-2">
+                    View All News
+                    <span class="material-icons text-sm">arrow_forward</span>
+                </button>
+            </div>
+        }
       </section>
 
       <!-- Modal UI -->
@@ -534,23 +567,55 @@ import { AuthService } from './auth.service';
     </div>
   `
 })
-export class HomeComponent implements AfterViewInit {
+export class HomeComponent implements OnInit, AfterViewInit {
   auth = inject(AuthService);
   scrolled = false;
   isUrgent = signal(false);
   showModal = signal(false);
   modalTitle = signal('');
   modalContent = signal('');
+  news = signal<NewsArticle[]>([]);
+  loadingNews = signal(true);
   private platformId = inject(PLATFORM_ID);
   private router = inject(Router);
+  private http = inject(HttpClient);
   private isBrowser: boolean;
 
   constructor() {
     this.isBrowser = isPlatformBrowser(this.platformId);
-    
-    // Redirect if already logged in (optional per user request flow)
+  }
+
+  ngOnInit() {
+    // Redirect if already logged in
     if (this.isBrowser && this.auth.currentUser()) {
         this.router.navigate(['/dashboard']);
+    }
+    if (this.isBrowser) {
+      this.fetchNews();
+    } else {
+      this.loadingNews.set(false);
+    }
+  }
+
+  fetchNews() {
+    this.loadingNews.set(true);
+    this.http.get<{articles: NewsArticle[]}>('/api/news?limit=3').subscribe({
+      next: (res) => {
+        this.news.set(res.articles);
+        this.loadingNews.set(false);
+      },
+      error: (err) => {
+        console.error('Failed to fetch news', err);
+        this.loadingNews.set(false);
+      }
+    });
+  }
+
+  viewAllNews() {
+    if (this.auth.currentUser()) {
+      this.router.navigate(['/news']);
+    } else {
+      this.router.navigate(['/login'], { queryParams: { returnUrl: '/news', message: 'Login to explore all reuse and repair news and updates.' } });
     }
   }
 
