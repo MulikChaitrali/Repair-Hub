@@ -48,7 +48,7 @@ export class AuthService {
   async sendEmailOtp(email: string) {
     const baseUrl = getBaseUrl(typeof window !== 'undefined');
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 
     try {
       const res = await fetch(`${baseUrl}/api/auth/send-email-otp`, {
